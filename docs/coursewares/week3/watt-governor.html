@@ -1,0 +1,953 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>瓦特蒸汽机与飞球调速器</title>
+  <style>
+    :root {
+      --bg: #f5f5f0;
+      --card: #fffdfa;
+      --ink: #333;
+      --muted: #666;
+      --quiet: #888;
+      --motion: #c44;
+      --copper: #b87333;
+      --metal: #777;
+      --green: #2a6;
+      --warn: #c60;
+      --danger: #c22;
+      --line: #ded8c9;
+      --shadow: 0 8px 24px rgba(54, 46, 30, 0.1);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans SC", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at 18px 18px, rgba(184, 115, 51, 0.06) 1px, transparent 1px),
+        linear-gradient(180deg, #f7f6ef 0%, var(--bg) 100%);
+      background-size: 28px 28px, auto;
+      color: var(--ink);
+    }
+
+    body {
+      min-width: 320px;
+    }
+
+    .watt-demo {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 10px 14px 12px;
+    }
+
+    .demo-header {
+      margin: 0 0 8px;
+    }
+
+    .demo-header h1 {
+      margin: 0 0 4px;
+      color: #2f2a22;
+      font-size: clamp(20px, 2.4vw, 26px);
+      line-height: 1.12;
+      letter-spacing: 0;
+    }
+
+    .demo-header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.35;
+    }
+
+    .layout {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .stage,
+    .panel {
+      border: 1px solid rgba(122, 76, 34, 0.13);
+      border-radius: 8px;
+      background: var(--card);
+      box-shadow: var(--shadow);
+    }
+
+    .stage {
+      flex: 1 1 570px;
+      min-width: 0;
+      padding: 10px;
+    }
+
+    .panel {
+      flex: 0 1 286px;
+      min-width: 260px;
+      padding: 12px;
+    }
+
+    .svg-shell {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(136, 136, 136, 0.2);
+      border-radius: 8px;
+      background:
+        linear-gradient(rgba(184, 115, 51, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(184, 115, 51, 0.04) 1px, transparent 1px),
+        #fffefa;
+      background-size: 24px 24px;
+    }
+
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .sketch-fill {
+      filter: url("#roughen");
+    }
+
+    .sketch-line {
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      filter: url("#roughen");
+    }
+
+    .svg-label {
+      fill: #625847;
+      font-size: 11px;
+      font-weight: 650;
+      letter-spacing: 0;
+    }
+
+    .note-line {
+      stroke: rgba(98, 88, 71, 0.52);
+      stroke-width: 1;
+      stroke-dasharray: 3 4;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      align-items: center;
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.2;
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+    }
+
+    .dot.motion { background: var(--motion); }
+    .dot.copper { background: var(--copper); }
+    .dot.metal { background: var(--metal); }
+    .dot.green { background: var(--green); }
+
+    .control {
+      margin-bottom: 10px;
+    }
+
+    .control-head,
+    .metric-name {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .readout {
+      color: var(--motion);
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 18px;
+      margin: 4px 0 2px;
+      accent-color: var(--motion);
+      cursor: pointer;
+    }
+
+    .hint {
+      color: var(--quiet);
+      font-size: 11px;
+      line-height: 1.25;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin: 8px 0;
+    }
+
+    .metric {
+      min-height: 54px;
+      padding: 8px;
+      border: 1px solid rgba(136, 136, 136, 0.18);
+      border-radius: 7px;
+      background: #fbfaf5;
+    }
+
+    .metric-name {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 650;
+    }
+
+    .metric-value {
+      margin-top: 4px;
+      color: #2f2a22;
+      font-size: 19px;
+      font-weight: 750;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric-unit {
+      color: var(--quiet);
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .message,
+    .status {
+      margin: 7px 0;
+      padding: 7px 8px;
+      border-radius: 7px;
+      font-size: 12px;
+      line-height: 1.25;
+      font-weight: 700;
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+
+    .message.neutral,
+    .status.adjusting {
+      background: #ece8dd;
+      color: #4f4638;
+    }
+
+    .message.high,
+    .status.high {
+      background: rgba(194, 34, 34, 0.13);
+      color: var(--danger);
+    }
+
+    .message.low,
+    .status.stable {
+      background: rgba(34, 170, 102, 0.13);
+      color: #176c42;
+    }
+
+    .status.low {
+      background: rgba(204, 102, 0, 0.16);
+      color: #8a4300;
+    }
+
+    .trace-card {
+      margin-top: 8px;
+    }
+
+    .trace-head {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1;
+      margin-bottom: 5px;
+    }
+
+    #rpm-chart {
+      display: block;
+      width: 100%;
+      height: 64px;
+      border: 1px solid rgba(136, 136, 136, 0.2);
+      border-radius: 7px;
+      background: #fffefa;
+    }
+
+    .panel-legend {
+      gap: 6px 10px;
+      margin: 8px 0 0;
+      font-size: 11px;
+    }
+
+    .analogy {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed rgba(136, 136, 136, 0.35);
+    }
+
+    .analogy h2 {
+      margin: 0 0 5px;
+      color: #2f2a22;
+      font-size: 13px;
+      line-height: 1.2;
+    }
+
+    .analogy p {
+      margin: 3px 0;
+      color: var(--muted);
+      font-size: 11.5px;
+      line-height: 1.28;
+    }
+
+    .analogy strong {
+      color: #2f2a22;
+    }
+
+    @media (min-width: 900px) and (min-height: 650px) {
+      body {
+        overflow: hidden;
+      }
+    }
+
+    @media (max-width: 899px) {
+      .watt-demo {
+        padding: 10px;
+      }
+
+      .stage,
+      .panel {
+        flex: 1 1 100%;
+      }
+
+      .panel {
+        min-width: 0;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .metrics {
+        grid-template-columns: 1fr;
+      }
+
+      .demo-header h1 {
+        font-size: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="watt-demo" aria-label="瓦特蒸汽机调速器交互演示">
+    <header class="demo-header">
+      <h1>瓦特蒸汽机与飞球调速器</h1>
+      <p>拖动滑块改变机器负载和反馈强度，观察调速器如何自动关阀、开阀，把狂暴动力拉回稳定区间。</p>
+    </header>
+
+    <section class="layout">
+      <div class="stage">
+        <div class="svg-shell">
+          <svg viewBox="0 0 520 330" role="img" aria-label="蒸汽机、飞轮、飞球调速器与工厂负载的草稿风动画">
+            <defs>
+              <filter id="roughen" x="-4%" y="-4%" width="108%" height="108%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="2" seed="8" result="noise"></feTurbulence>
+                <feDisplacementMap in="SourceGraphic" in2="noise" scale="0.7" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap>
+              </filter>
+              <linearGradient id="boilerCopper" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#d79b58"></stop>
+                <stop offset="55%" stop-color="#b87333"></stop>
+                <stop offset="100%" stop-color="#8d4f22"></stop>
+              </linearGradient>
+              <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#c9c9c9"></stop>
+                <stop offset="100%" stop-color="#777"></stop>
+              </linearGradient>
+              <radialGradient id="wheelShade" cx="50%" cy="44%" r="60%">
+                <stop offset="0%" stop-color="#f2f2ef"></stop>
+                <stop offset="100%" stop-color="#b9b9b0"></stop>
+              </radialGradient>
+            </defs>
+
+            <rect x="0" y="0" width="520" height="330" fill="#fffefa"></rect>
+            <path d="M18 285 C90 278, 145 292, 216 283 S360 278, 502 286" class="sketch-line" stroke="#d7d0bf" stroke-width="3"></path>
+            <path d="M20 302 H500" class="sketch-line" stroke="#b9b1a1" stroke-width="2"></path>
+
+            <g id="boiler" class="sketch-fill">
+              <rect x="28" y="139" width="92" height="107" rx="28" fill="url(#boilerCopper)" stroke="#79481f" stroke-width="2.4"></rect>
+              <path d="M43 140 C48 119, 99 119, 105 140" fill="#c7833e" stroke="#79481f" stroke-width="2"></path>
+              <rect x="42" y="126" width="50" height="18" rx="8" fill="#b87333" stroke="#79481f" stroke-width="1.8"></rect>
+              <circle cx="75" cy="158" r="18" fill="#fff7dc" stroke="#75471e" stroke-width="2"></circle>
+              <circle cx="75" cy="158" r="3" fill="#75471e"></circle>
+              <line id="gauge-hand" x1="75" y1="158" x2="86" y2="149" stroke="#c22" stroke-width="2" stroke-linecap="round"></line>
+              <path d="M36 210 C58 197, 90 198, 112 211" fill="none" stroke="#6f421e" stroke-width="1.3" stroke-dasharray="4 4"></path>
+            </g>
+
+            <g id="fire" class="sketch-fill">
+              <path d="M52 262 C41 247, 57 240, 61 226 C70 239, 82 244, 72 263 Z" fill="#e76b2c" opacity="0.85"></path>
+              <path d="M76 263 C66 251, 82 243, 82 229 C93 241, 103 249, 94 264 Z" fill="#f5b642" opacity="0.85"></path>
+              <path d="M64 264 C58 254, 69 248, 71 238 C78 247, 85 254, 80 264 Z" fill="#fff0a6" opacity="0.9"></path>
+            </g>
+
+            <g id="pipework">
+              <path d="M118 166 C135 160, 133 114, 159 111" class="sketch-line" stroke="#b87333" stroke-width="9"></path>
+              <path d="M118 166 C135 160, 133 114, 159 111" class="sketch-line" stroke="#7e4c22" stroke-width="2"></path>
+              <path d="M199 111 C215 111, 220 105, 232 105" class="sketch-line" stroke="#b87333" stroke-width="9"></path>
+              <path d="M199 111 C215 111, 220 105, 232 105" class="sketch-line" stroke="#7e4c22" stroke-width="2"></path>
+            </g>
+
+            <g id="valve" class="sketch-fill">
+              <rect x="159" y="92" width="42" height="38" rx="5" fill="#d2b48c" stroke="#6f421e" stroke-width="2"></rect>
+              <rect x="167" y="101" width="26" height="22" rx="2" fill="#fffefa" stroke="#8b5a2b" stroke-width="1"></rect>
+              <rect id="valve-gate" x="167" y="101" width="26" height="10" rx="1.5" fill="#25221e" opacity="0.88"></rect>
+              <path d="M180 92 V73" class="sketch-line" stroke="#6f421e" stroke-width="2"></path>
+              <circle cx="180" cy="72" r="6" fill="#c44" stroke="#7a2828" stroke-width="1.5"></circle>
+            </g>
+
+            <g id="steam-particles"></g>
+
+            <g id="cylinder" class="sketch-fill">
+              <rect x="218" y="87" width="102" height="56" rx="12" fill="url(#steel)" stroke="#565656" stroke-width="2.2"></rect>
+              <rect x="228" y="98" width="82" height="34" rx="8" fill="#ececea" stroke="#777" stroke-width="1.5"></rect>
+              <rect id="piston-head" x="236" y="99" width="20" height="32" rx="4" fill="#c44" stroke="#7a2828" stroke-width="1.6"></rect>
+              <line id="piston-stem" x1="256" y1="115" x2="282" y2="115" stroke="#666" stroke-width="4" stroke-linecap="round"></line>
+              <rect id="crosshead" x="274" y="106" width="18" height="18" rx="4" fill="#f2f2ef" stroke="#666" stroke-width="1.7"></rect>
+            </g>
+
+            <g id="flywheel">
+              <circle cx="350" cy="200" r="58" fill="url(#wheelShade)" stroke="#666" stroke-width="3" class="sketch-fill"></circle>
+              <circle cx="350" cy="200" r="43" fill="none" stroke="#8a8a82" stroke-width="1.7" stroke-dasharray="5 7" class="sketch-line"></circle>
+              <g id="flywheel-spokes">
+                <line x1="350" y1="200" x2="350" y2="146" stroke="#666" stroke-width="3" stroke-linecap="round"></line>
+                <line x1="350" y1="200" x2="350" y2="254" stroke="#666" stroke-width="3" stroke-linecap="round"></line>
+                <line x1="350" y1="200" x2="296" y2="200" stroke="#666" stroke-width="3" stroke-linecap="round"></line>
+                <line x1="350" y1="200" x2="404" y2="200" stroke="#666" stroke-width="3" stroke-linecap="round"></line>
+                <line x1="350" y1="200" x2="312" y2="162" stroke="#666" stroke-width="2.6" stroke-linecap="round"></line>
+                <line x1="350" y1="200" x2="388" y2="238" stroke="#666" stroke-width="2.6" stroke-linecap="round"></line>
+                <line x1="350" y1="200" x2="388" y2="162" stroke="#666" stroke-width="2.6" stroke-linecap="round"></line>
+                <line x1="350" y1="200" x2="312" y2="238" stroke="#666" stroke-width="2.6" stroke-linecap="round"></line>
+              </g>
+              <circle cx="350" cy="200" r="9" fill="#555" stroke="#292929" stroke-width="1.4"></circle>
+              <circle id="crank-pin" cx="350" cy="165" r="6" fill="#c44" stroke="#7a2828" stroke-width="1.5"></circle>
+            </g>
+
+            <line id="connecting-rod" x1="282" y1="115" x2="350" y2="165" stroke="#b87333" stroke-width="6" stroke-linecap="round" class="sketch-line"></line>
+            <line id="connecting-rod-ink" x1="282" y1="115" x2="350" y2="165" stroke="#6f421e" stroke-width="1.5" stroke-linecap="round" class="sketch-line"></line>
+
+            <g id="governor">
+              <path d="M350 140 V58" class="sketch-line" stroke="#666" stroke-width="4"></path>
+              <circle cx="350" cy="58" r="5" fill="#666"></circle>
+              <rect id="governor-sleeve" x="340" y="118" width="20" height="18" rx="4" fill="#2a6" stroke="#175b3a" stroke-width="1.5" class="sketch-fill"></rect>
+              <line id="governor-left-arm" x1="350" y1="62" x2="318" y2="110" stroke="#b87333" stroke-width="3" stroke-linecap="round" class="sketch-line"></line>
+              <line id="governor-right-arm" x1="350" y1="62" x2="382" y2="110" stroke="#b87333" stroke-width="3" stroke-linecap="round" class="sketch-line"></line>
+              <line id="governor-left-link" x1="350" y1="127" x2="318" y2="110" stroke="#777" stroke-width="2" stroke-linecap="round" class="sketch-line"></line>
+              <line id="governor-right-link" x1="350" y1="127" x2="382" y2="110" stroke="#777" stroke-width="2" stroke-linecap="round" class="sketch-line"></line>
+              <circle id="left-ball" cx="318" cy="110" r="10" fill="#c44" stroke="#7a2828" stroke-width="1.8" class="sketch-fill"></circle>
+              <circle id="right-ball" cx="382" cy="110" r="10" fill="#c44" stroke="#7a2828" stroke-width="1.8" class="sketch-fill"></circle>
+              <path id="feedback-link" d="M342 126 C290 92, 232 72, 180 72" fill="none" stroke="#2a6" stroke-width="2.3" stroke-dasharray="6 5" stroke-linecap="round"></path>
+            </g>
+
+            <g id="factory">
+              <circle cx="454" cy="210" r="24" fill="#efefeb" stroke="#666" stroke-width="2.4" class="sketch-fill"></circle>
+              <circle cx="454" cy="210" r="6" fill="#666"></circle>
+              <line id="belt-top" x1="387" y1="167" x2="455" y2="186" stroke="#444" stroke-width="5" stroke-linecap="round" stroke-dasharray="12 8"></line>
+              <line id="belt-bottom" x1="386" y1="232" x2="455" y2="234" stroke="#444" stroke-width="5" stroke-linecap="round" stroke-dasharray="12 8"></line>
+              <path d="M432 246 H493 V198 L478 187 L466 198 L452 187 L432 205 Z" fill="#deded8" stroke="#666" stroke-width="2" class="sketch-fill"></path>
+              <rect x="443" y="219" width="12" height="27" fill="#fffefa" stroke="#777" stroke-width="1.2"></rect>
+              <rect x="463" y="218" width="12" height="28" fill="#fffefa" stroke="#777" stroke-width="1.2"></rect>
+              <path d="M480 174 C487 165, 492 156, 485 147 C499 154, 501 166, 492 178" fill="none" stroke="#aaa" stroke-width="3" stroke-linecap="round" opacity="0.45"></path>
+            </g>
+
+            <g id="annotations">
+              <text x="38" y="117" class="svg-label">锅炉</text>
+              <line x1="58" y1="121" x2="67" y2="138" class="note-line"></line>
+              <text x="145" y="83" class="svg-label">阀门</text>
+              <line x1="172" y1="82" x2="179" y2="94" class="note-line"></line>
+              <text x="223" y="78" class="svg-label">汽缸 / 活塞</text>
+              <line x1="265" y1="81" x2="270" y2="98" class="note-line"></line>
+              <text x="300" y="39" class="svg-label">飞球调速器</text>
+              <line x1="348" y1="43" x2="350" y2="58" class="note-line"></line>
+              <text x="424" y="272" class="svg-label">工厂负载</text>
+              <line x1="455" y1="258" x2="455" y2="235" class="note-line"></line>
+            </g>
+          </svg>
+        </div>
+
+        <div class="legend" aria-label="颜色说明">
+          <span><i class="dot motion"></i>红色 = 运动部件</span>
+          <span><i class="dot copper"></i>棕色 = 铜质管道/连杆</span>
+          <span><i class="dot metal"></i>灰色 = 金属结构</span>
+          <span><i class="dot green"></i>绿色 = 负反馈调节</span>
+        </div>
+      </div>
+
+      <aside class="panel" aria-label="控制台面板">
+        <div class="control">
+          <div class="control-head">
+            <label for="load">机器负载（工作阻力）</label>
+            <span id="load-value" class="readout">50%</span>
+          </div>
+          <input id="load" type="range" min="0" max="100" value="50">
+          <div class="hint">模拟项目复杂度：负载越大，维持稳定越难。</div>
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <label for="sensitivity">调速器灵敏度（反馈强度）</label>
+            <span id="sensitivity-value" class="readout">80%</span>
+          </div>
+          <input id="sensitivity" type="range" min="0" max="100" value="80">
+          <div class="hint">模拟 Harness 工程的完善程度。</div>
+        </div>
+
+        <div class="metrics" aria-label="实时仪表">
+          <div class="metric">
+            <div class="metric-name">飞轮转速</div>
+            <div class="metric-value"><span id="rpm-value">0</span> <span class="metric-unit">RPM</span></div>
+          </div>
+          <div class="metric">
+            <div class="metric-name">阀门开度</div>
+            <div class="metric-value"><span id="valve-value">0</span> <span class="metric-unit">%</span></div>
+          </div>
+          <div class="metric">
+            <div class="metric-name">飞球高度</div>
+            <div class="metric-value"><span id="lift-value">0</span> <span class="metric-unit">px</span></div>
+          </div>
+          <div class="metric">
+            <div class="metric-name">扭矩平衡</div>
+            <div class="metric-value"><span id="torque-value">0.00</span> <span class="metric-unit">N·m</span></div>
+          </div>
+        </div>
+
+        <div id="feedback" class="message neutral" role="status">调速器维持负反馈平衡中</div>
+        <div id="system-status" class="status adjusting">系统调节中...</div>
+
+        <div class="trace-card">
+          <div class="trace-head">
+            <span>转速历史曲线</span>
+            <span>目标 60 RPM</span>
+          </div>
+          <canvas id="rpm-chart" aria-label="最近 150 帧转速曲线"></canvas>
+        </div>
+
+        <div class="legend panel-legend" aria-label="曲线颜色说明">
+          <span><i class="dot green"></i>目标转速</span>
+          <span><i class="dot motion"></i>实际转速</span>
+        </div>
+
+        <div class="analogy">
+          <h2>Harness 工程类比</h2>
+          <p><strong>锅炉蒸汽</strong> = AI 的能力，强大但不稳定。</p>
+          <p><strong>飞球调速器</strong> = 外化规则、治理工具、自动反馈。</p>
+          <p><strong>阀门调节</strong> = Git、CLAUDE.md、测试与 CI 拦截风险。</p>
+          <p><strong>稳定转速</strong> = AI 在代码库里稳定、可控地产出。</p>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const SVG_NS = "http://www.w3.org/2000/svg";
+      const TARGET_RPM = 60;
+      const MAX_RPM = 120;
+      const INERTIA = 0.15;
+      const DAMPING = 0.96;
+      const GOVERNOR_MAX_LIFT = 35;
+      const NORM_FACTOR = 0.888;
+      const TWO_PI = Math.PI * 2;
+
+      const geometry = {
+        crankCx: 350,
+        crankCy: 200,
+        crankR: 35,
+        connRodL: 132,
+        crossheadY: 115
+      };
+
+      const $ = (id) => document.getElementById(id);
+      const el = {
+        load: $("load"),
+        sensitivity: $("sensitivity"),
+        loadValue: $("load-value"),
+        sensitivityValue: $("sensitivity-value"),
+        rpmValue: $("rpm-value"),
+        valveValue: $("valve-value"),
+        liftValue: $("lift-value"),
+        torqueValue: $("torque-value"),
+        feedback: $("feedback"),
+        status: $("system-status"),
+        gaugeHand: $("gauge-hand"),
+        fire: $("fire"),
+        valveGate: $("valve-gate"),
+        particles: $("steam-particles"),
+        pistonHead: $("piston-head"),
+        pistonStem: $("piston-stem"),
+        crosshead: $("crosshead"),
+        flywheelSpokes: $("flywheel-spokes"),
+        crankPin: $("crank-pin"),
+        connectingRod: $("connecting-rod"),
+        connectingRodInk: $("connecting-rod-ink"),
+        sleeve: $("governor-sleeve"),
+        leftArm: $("governor-left-arm"),
+        rightArm: $("governor-right-arm"),
+        leftLink: $("governor-left-link"),
+        rightLink: $("governor-right-link"),
+        leftBall: $("left-ball"),
+        rightBall: $("right-ball"),
+        feedbackLink: $("feedback-link"),
+        beltTop: $("belt-top"),
+        beltBottom: $("belt-bottom"),
+        chart: $("rpm-chart")
+      };
+
+      const ctx = el.chart.getContext("2d");
+      const state = {
+        load: Number(el.load.value) / 100,
+        sensitivity: Number(el.sensitivity.value) / 100,
+        steamPressure: 0.6,
+        valveOpen: 0.5,
+        angularVelocity: NORM_FACTOR,
+        angularAcceleration: 0,
+        angle: 0,
+        integral: 0,
+        particles: [],
+        history: Array.from({ length: 150 }, () => TARGET_RPM),
+        lastTime: performance.now(),
+        lastVelocity: NORM_FACTOR,
+        beltOffset: 0
+      };
+
+      let chartSize = { width: 1, height: 1 };
+
+      function clamp(value, min, max) {
+        return Math.max(min, Math.min(max, value));
+      }
+
+      function setAttrs(node, attrs) {
+        for (const key in attrs) {
+          node.setAttribute(key, attrs[key]);
+        }
+      }
+
+      function resizeCanvas() {
+        const rect = el.chart.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        chartSize = {
+          width: Math.max(1, rect.width),
+          height: Math.max(1, rect.height)
+        };
+        el.chart.width = Math.round(chartSize.width * dpr);
+        el.chart.height = Math.round(chartSize.height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function updateControlLabels() {
+        el.loadValue.textContent = `${Math.round(state.load * 100)}%`;
+        el.sensitivityValue.textContent = `${Math.round(state.sensitivity * 100)}%`;
+      }
+
+      function readControls() {
+        state.load = Number(el.load.value) / 100;
+        state.sensitivity = Number(el.sensitivity.value) / 100;
+        updateControlLabels();
+      }
+
+      function updatePhysics(frameDt, secondsDt) {
+        const steamTorque = state.steamPressure * state.valveOpen * 0.08;
+        const loadTorque = state.load * 0.03;
+        const netTorque = steamTorque - loadTorque;
+
+        state.lastVelocity = state.angularVelocity;
+        state.angularVelocity += (netTorque / INERTIA) * frameDt;
+        state.angularVelocity *= Math.pow(DAMPING, frameDt);
+        state.angularVelocity = Math.max(0, state.angularVelocity);
+        state.angularAcceleration = (state.angularVelocity - state.lastVelocity) / Math.max(frameDt, 0.001);
+
+        const currentRPM = clamp((state.angularVelocity / NORM_FACTOR) * TARGET_RPM, 0, MAX_RPM * 1.2);
+        const rpmError = currentRPM - TARGET_RPM;
+        const kp = 0.006 + state.sensitivity * 0.009;
+        const ki = 0.004;
+        const integralCandidate = clamp(state.integral + rpmError * (frameDt / 60), -80, 80);
+        const rawTarget = 0.5 - rpmError * kp - integralCandidate * ki;
+        const saturatedLow = rawTarget < 0 && rpmError > 0;
+        const saturatedHigh = rawTarget > 1 && rpmError < 0;
+
+        if (!saturatedLow && !saturatedHigh) {
+          state.integral = integralCandidate;
+        }
+
+        const targetValve = clamp(0.5 - rpmError * kp - state.integral * ki, 0, 1);
+        state.valveOpen += (targetValve - state.valveOpen) * clamp(0.13 * frameDt, 0, 1);
+
+        state.angle += (currentRPM * TWO_PI / 60) * secondsDt;
+        state.history.push(clamp(currentRPM, 0, MAX_RPM));
+        if (state.history.length > 150) {
+          state.history.shift();
+        }
+
+        return { steamTorque, loadTorque, netTorque, currentRPM, rpmError };
+      }
+
+      function spawnParticles(frameDt) {
+        const chance = state.valveOpen * 0.4 * frameDt;
+        if (Math.random() < chance && state.particles.length < 22) {
+          state.particles.push({
+            x: 173 + Math.random() * 42,
+            y: 106 + Math.random() * 12,
+            vx: -9 + Math.random() * 18,
+            vy: -19 - Math.random() * 22,
+            r: 2.4 + Math.random() * 2.8,
+            life: 1
+          });
+        }
+      }
+
+      function updateParticles(secondsDt) {
+        for (const particle of state.particles) {
+          particle.x += particle.vx * secondsDt;
+          particle.y += particle.vy * secondsDt;
+          particle.life -= secondsDt * 0.68;
+          particle.r += secondsDt * 1.6;
+        }
+        state.particles = state.particles.filter((particle) => particle.life > 0);
+
+        while (el.particles.firstChild) {
+          el.particles.removeChild(el.particles.firstChild);
+        }
+
+        for (const particle of state.particles) {
+          const circle = document.createElementNS(SVG_NS, "circle");
+          setAttrs(circle, {
+            cx: particle.x.toFixed(1),
+            cy: particle.y.toFixed(1),
+            r: particle.r.toFixed(1),
+            fill: "#fff",
+            opacity: clamp(particle.life * 0.65, 0, 0.65).toFixed(2)
+          });
+          el.particles.appendChild(circle);
+        }
+      }
+
+      function updateSvg(sim, time) {
+        const deg = (state.angle * 180 / Math.PI) % 360;
+        const sinA = Math.sin(state.angle);
+        const cosA = Math.cos(state.angle);
+        const pinX = geometry.crankCx + geometry.crankR * sinA;
+        const pinY = geometry.crankCy - geometry.crankR * cosA;
+        const dy = pinY - geometry.crossheadY;
+        const reach = Math.sqrt(Math.max(0, geometry.connRodL * geometry.connRodL - dy * dy));
+        const crossX = pinX - reach;
+        const pistonX = clamp(crossX - 20, 226, 289);
+
+        setAttrs(el.flywheelSpokes, { transform: `rotate(${deg.toFixed(2)} ${geometry.crankCx} ${geometry.crankCy})` });
+        setAttrs(el.crankPin, { cx: pinX.toFixed(1), cy: pinY.toFixed(1) });
+        setAttrs(el.connectingRod, {
+          x1: crossX.toFixed(1),
+          y1: geometry.crossheadY,
+          x2: pinX.toFixed(1),
+          y2: pinY.toFixed(1)
+        });
+        setAttrs(el.connectingRodInk, {
+          x1: crossX.toFixed(1),
+          y1: geometry.crossheadY,
+          x2: pinX.toFixed(1),
+          y2: pinY.toFixed(1)
+        });
+        setAttrs(el.pistonHead, { x: pistonX.toFixed(1) });
+        setAttrs(el.pistonStem, {
+          x1: (pistonX + 20).toFixed(1),
+          x2: crossX.toFixed(1),
+          y1: geometry.crossheadY,
+          y2: geometry.crossheadY
+        });
+        setAttrs(el.crosshead, {
+          x: (crossX - 9).toFixed(1),
+          y: (geometry.crossheadY - 9).toFixed(1)
+        });
+
+        const valveGateHeight = 22 * (1 - state.valveOpen);
+        setAttrs(el.valveGate, {
+          y: (101 + 22 - valveGateHeight).toFixed(1),
+          height: valveGateHeight.toFixed(1)
+        });
+
+        const gaugeAngle = -135 + state.valveOpen * 205;
+        const gaugeRad = gaugeAngle * Math.PI / 180;
+        setAttrs(el.gaugeHand, {
+          x2: (75 + Math.cos(gaugeRad) * 13).toFixed(1),
+          y2: (158 + Math.sin(gaugeRad) * 13).toFixed(1)
+        });
+
+        const fireOpacity = 0.68 + Math.sin(time * 0.006) * 0.18 + state.valveOpen * 0.12;
+        el.fire.setAttribute("opacity", clamp(fireOpacity, 0.48, 1).toFixed(2));
+
+        const lift = clamp(Math.pow(state.angularVelocity / NORM_FACTOR, 2) * (GOVERNOR_MAX_LIFT * 0.5), 0, GOVERNOR_MAX_LIFT);
+        const sleeveY = 122 - lift;
+        const wobble = Math.sin(state.angle * 1.7) * 3.3;
+        const spread = 27 + lift * 1.18;
+        const ballY = 112 - lift * 0.74;
+        const leftX = 350 - spread + wobble;
+        const rightX = 350 + spread + wobble;
+
+        setAttrs(el.sleeve, { y: sleeveY.toFixed(1) });
+        setAttrs(el.leftBall, { cx: leftX.toFixed(1), cy: ballY.toFixed(1) });
+        setAttrs(el.rightBall, { cx: rightX.toFixed(1), cy: ballY.toFixed(1) });
+        setAttrs(el.leftArm, { x2: leftX.toFixed(1), y2: ballY.toFixed(1) });
+        setAttrs(el.rightArm, { x2: rightX.toFixed(1), y2: ballY.toFixed(1) });
+        setAttrs(el.leftLink, { x1: 350, y1: (sleeveY + 9).toFixed(1), x2: leftX.toFixed(1), y2: ballY.toFixed(1) });
+        setAttrs(el.rightLink, { x1: 350, y1: (sleeveY + 9).toFixed(1), x2: rightX.toFixed(1), y2: ballY.toFixed(1) });
+        el.feedbackLink.setAttribute("d", `M342 ${sleeveY + 9} C294 ${sleeveY - 15}, 232 72, 180 72`);
+
+        state.beltOffset -= Math.max(1.2, sim.currentRPM / 16);
+        el.beltTop.setAttribute("stroke-dashoffset", state.beltOffset.toFixed(1));
+        el.beltBottom.setAttribute("stroke-dashoffset", (-state.beltOffset).toFixed(1));
+
+        el.rpmValue.textContent = Math.round(sim.currentRPM);
+        el.valveValue.textContent = Math.round(state.valveOpen * 100);
+        el.liftValue.textContent = Math.round(lift);
+        el.torqueValue.textContent = sim.netTorque.toFixed(3);
+
+        return { lift };
+      }
+
+      function updateMessages(sim) {
+        const absError = Math.abs(sim.rpmError);
+        const stable = absError < 6 && Math.abs(state.angularAcceleration) < 0.01;
+
+        if (sim.rpmError > 8) {
+          el.feedback.className = "message high";
+          el.feedback.textContent = "转速过高 -> 飞球升起 -> 关小阀门";
+        } else if (sim.rpmError < -8) {
+          el.feedback.className = "message low";
+          el.feedback.textContent = "转速过低 -> 飞球落下 -> 开大阀门";
+        } else {
+          el.feedback.className = "message neutral";
+          el.feedback.textContent = "调速器维持负反馈平衡中";
+        }
+
+        if (stable) {
+          el.status.className = "status stable";
+          el.status.textContent = "系统稳定：调速器生效中";
+        } else if (sim.rpmError > 12) {
+          el.status.className = "status high";
+          el.status.textContent = "转速过高！调速器全力关阀";
+        } else if (sim.rpmError < -12) {
+          el.status.className = "status low";
+          el.status.textContent = "转速过低：需要更多蒸汽";
+        } else {
+          el.status.className = "status adjusting";
+          el.status.textContent = "系统调节中...";
+        }
+      }
+
+      function drawTrace() {
+        const width = chartSize.width;
+        const height = chartSize.height;
+        const pad = { left: 24, right: 10, top: 8, bottom: 14 };
+        const graphW = width - pad.left - pad.right;
+        const graphH = height - pad.top - pad.bottom;
+
+        ctx.clearRect(0, 0, width, height);
+        ctx.fillStyle = "#fffefa";
+        ctx.fillRect(0, 0, width, height);
+
+        ctx.strokeStyle = "rgba(136, 136, 136, 0.2)";
+        ctx.lineWidth = 1;
+        for (let i = 0; i <= 4; i += 1) {
+          const y = pad.top + graphH * (i / 4);
+          ctx.beginPath();
+          ctx.moveTo(pad.left, y);
+          ctx.lineTo(width - pad.right, y);
+          ctx.stroke();
+        }
+        for (let i = 0; i <= 5; i += 1) {
+          const x = pad.left + graphW * (i / 5);
+          ctx.beginPath();
+          ctx.moveTo(x, pad.top);
+          ctx.lineTo(x, height - pad.bottom);
+          ctx.stroke();
+        }
+
+        const yFor = (rpm) => pad.top + graphH * (1 - clamp(rpm, 0, MAX_RPM) / MAX_RPM);
+        const targetY = yFor(TARGET_RPM);
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = "#2a6";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, targetY);
+        ctx.lineTo(width - pad.right, targetY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.strokeStyle = "#c44";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        state.history.forEach((rpm, index) => {
+          const x = pad.left + graphW * (index / (state.history.length - 1));
+          const y = yFor(rpm);
+          if (index === 0) {
+            ctx.moveTo(x, y);
+          } else {
+            ctx.lineTo(x, y);
+          }
+        });
+        ctx.stroke();
+
+        const current = state.history[state.history.length - 1];
+        const x = pad.left + graphW;
+        const y = yFor(current);
+        ctx.fillStyle = "#c44";
+        ctx.beginPath();
+        ctx.arc(x, y, 3.2, 0, TWO_PI);
+        ctx.fill();
+
+        ctx.fillStyle = "#888";
+        ctx.font = "10px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+        ctx.textAlign = "right";
+        ctx.fillText("120", pad.left - 4, pad.top + 4);
+        ctx.fillText("0", pad.left - 4, height - pad.bottom + 3);
+      }
+
+      function frame(now) {
+        const elapsed = Math.min(48, now - state.lastTime);
+        state.lastTime = now;
+        const frameDt = elapsed / 16.667;
+        const secondsDt = elapsed / 1000;
+
+        readControls();
+        const sim = updatePhysics(frameDt, secondsDt);
+        spawnParticles(frameDt);
+        updateParticles(secondsDt);
+        updateSvg(sim, now);
+        updateMessages(sim);
+        drawTrace();
+
+        requestAnimationFrame(frame);
+      }
+
+      window.addEventListener("resize", resizeCanvas);
+      resizeCanvas();
+      updateControlLabels();
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>

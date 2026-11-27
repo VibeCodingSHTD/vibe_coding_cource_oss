@@ -1,0 +1,18 @@
+# Build context allowlist for the MkDocs courseware site image.
+*
+!Dockerfile
+!mkdocs.yml
+!requirements.txt
+!docs
+!deploy
+
+docs/*
+!docs/coursewares
+!docs/coursewares/**
+
+# Exclude local editor/tool state if present.
+**/.DS_Store
+docs/coursewares/.obsidian
+docs/coursewares/.claude
+
+!deploy/nginx.conf

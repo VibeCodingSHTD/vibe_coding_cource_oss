@@ -1,0 +1,29 @@
+﻿# AI Agent 实战教程
+
+> 面向零基础与跨行业从业者的 AI Agent 实战课程，从环境搭建、Vibe Coding 基本功到 Loop Engineering 全程实操。
+
+## 课程目标
+
+- 完成 Oh My Pi 或 Claude Code 与主流大模型（DeepSeek、GLM 等）的本地配置与使用
+- 理解 LLM 分词、上下文窗口与计费逻辑，建立成本—质量—延迟意识
+- 掌握需求显性化、RIPER 协作框架、LLM Wiki 知识库搭建
+- 掌握 Loop Engineering：Generator-Verifier、Git Worktree、Hooks/Skill 编排与自动化验收
+
+## 页面索引
+
+- [课程介绍](index.md) - 课程概览、目录与实战作业索引
+- [第 0 周：安装总览](week0/setup.md) - 环境搭建入口（主推 Oh My Pi，备选 Claude Code）
+- [第 0 周：Oh My Pi 安装指引](week0/setup-omp.md) - 跨平台安装与 DeepSeek 配置
+- [第 0 周：Claude Code macOS / Linux 安装指引](week0/setup-unix.md) - Unix 系统安装与 CC Switch 配置
+- [第 0 周：Claude Code Windows WSL 安装指引](week0/setup-wsl.md) - WSL 2 环境搭建与代理配置
+- [第 0 周：Agent 入门经济建议](week0/agent-token-budget.md) - API Token 预算与省钱策略
+- [第 1 周：AI Agent 实战导论](week1/course.md) - Agent 原理、Skill 与大模型计价机制
+- [第 1 周：作业一 · 计价 Skill](week1/assignment1.md) - 创建 LLM 实时计价查询 Skill
+- [第 2 周：Vibe Coding 基本功](week2/course.md) - Statusline、需求显性化与 RIPER 五步框架
+- [第 2 周：作业二 · 个人 LLM Wiki](week2/assignment2.md) - 构建可维护的个人知识库
+- [第 2 周：原始材料采集速查](week2/material-collection.md) - Wiki 原始语料整理指南
+- [第 2 周：文件与目录权限速查](week2/file-permissions.md) - 终端路径与权限排查
+- [第 2 周：最小目录示例](week2/minimal-example.md) - LLM Wiki 最小结构示例
+- [第 3 周：Loop Engineering](week3/course.md) - 自动化闭环、测试裁判、对抗验证与 HTML 原型
+- [第 3 周：作业三 · Hooks 与 Skill](week3/assignment3.md) - 从零搭建 fix-until-green 闭环编排系统
+- [客座课程：在知识工作里运用 Agent](agent-knowledge-work/course.md) - 知识工作者的 Agent 工具栈与实战经验

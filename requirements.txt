@@ -1,0 +1,5 @@
+mkdocs>=1.6
+mkdocs-material>=9.5,<9.6
+Pillow>=10.0.0
+matplotlib>=3.7.0
+numpy>=1.24.0

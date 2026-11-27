@@ -1,0 +1,7 @@
+services:
+  btc-price:
+    build: .
+    container_name: btc-price-web
+    ports:
+      - "8080:80"
+    restart: unless-stopped

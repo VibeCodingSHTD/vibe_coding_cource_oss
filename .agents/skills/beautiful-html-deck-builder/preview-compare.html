@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>方案对比 — 选择你喜欢的模板</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f4f0;
+    --card-bg: #ffffff;
+    --text: #1a1a1a;
+    --text-muted: #6b6b6b;
+    --border: #e6e4e0;
+    --selected: #0ea5e9;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.05);
+    --shadow-md: 0 8px 30px rgba(0,0,0,0.1);
+    --radius: 12px;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+
+  .header {
+    text-align: center; padding: 28px 20px 8px;
+  }
+  .header h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+  .header .context { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    max-width: 1440px; margin: 16px auto; padding: 0 20px;
+  }
+
+  .col {
+    background: var(--card-bg); border: 2px solid var(--border);
+    border-radius: var(--radius); overflow: hidden;
+    box-shadow: var(--shadow-sm);
+    display: flex; flex-direction: column;
+    transition: all 0.15s;
+    position: relative;
+  }
+  .col:hover { border-color: #c4c2be; box-shadow: var(--shadow-md); }
+  .col.picked { border-color: var(--selected); box-shadow: 0 0 0 4px rgba(14,165,233,0.12); }
+
+  .preview-wrap {
+    flex: 1; overflow: hidden; position: relative;
+    background: #e8e6e0; min-height: 360px;
+  }
+  .preview-content {
+    /* Agent inlines the preview HTML here */
+    /* Scaled to fit the column width (~460px at 1440px screen) */
+  }
+
+  .col-info {
+    padding: 14px 18px; border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px;
+  }
+  .col-name { font-size: 14px; font-weight: 600; }
+  .col-tagline { font-size: 11px; color: var(--text-muted); margin-top: 2px; line-height: 1.4; }
+
+  .btn-pick {
+    flex-shrink: 0; padding: 7px 20px;
+    border: 1.5px solid var(--border); border-radius: 8px;
+    background: transparent; font-size: 13px; font-weight: 500;
+    cursor: pointer; color: var(--text); transition: all 0.12s;
+    font-family: inherit; white-space: nowrap;
+  }
+  .btn-pick:hover { border-color: var(--text); background: var(--text); color: #fff; }
+  .col.picked .btn-pick { border-color: var(--selected); background: var(--selected); color: #fff; }
+
+  .pick-badge {
+    display: none; position: absolute; top: 12px; right: 14px; z-index: 5;
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--selected); color: #fff; font-size: 14px; font-weight: 700;
+    align-items: center; justify-content: center;
+  }
+  .col.picked .pick-badge { display: flex; }
+
+  /* Confirmation overlay (same pattern as gallery) */
+  .confirm-overlay {
+    display: none; position: fixed; inset: 0; z-index: 300;
+    background: rgba(0,0,0,0.7); backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    align-items: center; justify-content: center;
+  }
+  .confirm-overlay.visible { display: flex; }
+  .confirm-dialog {
+    background: #fff; border-radius: 16px; padding: 40px 48px;
+    text-align: center; max-width: 440px; box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+    animation: confirmIn 0.3s cubic-bezier(0.16,1,0.3,1);
+  }
+  @keyframes confirmIn {
+    from { opacity: 0; transform: scale(0.92) translateY(12px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .confirm-dialog .confirm-icon { font-size: 48px; margin-bottom: 12px; }
+  .confirm-dialog h3 { font-size: 18px; font-weight: 600; margin-bottom: 6px; letter-spacing: -0.01em; }
+  .confirm-dialog .confirm-slug { font-size: 13px; color: var(--text-muted); margin-bottom: 16px; font-family: "SF Mono","Fira Code",monospace; }
+  .confirm-dialog .confirm-hint { font-size: 13px; color: #8a8a8a; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .confirm-dialog button {
+    margin-top: 8px; padding: 10px 28px; border-radius: 8px;
+    border: none; font-size: 14px; font-weight: 600; cursor: pointer;
+    font-family: inherit; background: var(--text); color: #fff;
+  }
+  .confirm-dialog button:hover { opacity: 0.8; }
+
+  @media (max-width: 960px) {
+    .grid { grid-template-columns: 1fr; max-width: 600px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>三个方案供对比</h1>
+  <div class="context"><!-- AGENT: insert occasion/mood context here --></div>
+</div>
+
+<div class="grid" id="grid">
+  <!--
+    AGENT: Replace each .col with the actual preview content.
+    Each .col must have data-slug="<template-slug>" attribute.
+    Keep the .pick-badge, .col-info, and .btn-pick structure.
+  -->
+
+  <!-- COLUMN 1 -->
+  <div class="col" data-slug="SLUG_1">
+    <div class="pick-badge">✓</div>
+    <div class="preview-wrap">
+      <div class="preview-content">
+        <!-- AGENT: inline preview 1 HTML here (cover slide only, scaled) -->
+      </div>
+    </div>
+    <div class="col-info">
+      <div>
+        <div class="col-name">TEMPLATE_NAME_1</div>
+        <div class="col-tagline">TAGLINE_1</div>
+      </div>
+      <button class="btn-pick" data-slug="SLUG_1">选择此方案</button>
+    </div>
+  </div>
+
+  <!-- COLUMN 2 -->
+  <div class="col" data-slug="SLUG_2">
+    <div class="pick-badge">✓</div>
+    <div class="preview-wrap">
+      <div class="preview-content">
+        <!-- AGENT: inline preview 2 HTML here -->
+      </div>
+    </div>
+    <div class="col-info">
+      <div>
+        <div class="col-name">TEMPLATE_NAME_2</div>
+        <div class="col-tagline">TAGLINE_2</div>
+      </div>
+      <button class="btn-pick" data-slug="SLUG_2">选择此方案</button>
+    </div>
+  </div>
+
+  <!-- COLUMN 3 -->
+  <div class="col" data-slug="SLUG_3">
+    <div class="pick-badge">✓</div>
+    <div class="preview-wrap">
+      <div class="preview-content">
+        <!-- AGENT: inline preview 3 HTML here -->
+      </div>
+    </div>
+    <div class="col-info">
+      <div>
+        <div class="col-name">TEMPLATE_NAME_3</div>
+        <div class="col-tagline">TAGLINE_3</div>
+      </div>
+      <button class="btn-pick" data-slug="SLUG_3">选择此方案</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirmation overlay (same as gallery) -->
+<div class="confirm-overlay" id="confirm-overlay">
+  <div class="confirm-dialog">
+    <div class="confirm-icon">✅</div>
+    <h3>选择已确认</h3>
+    <div class="confirm-slug" id="confirm-slug"></div>
+    <p style="font-size:14px;color:#5a5a5a;">Agent 已收到你的选择，将继续生成课件。</p>
+    <div class="confirm-hint">你可以关闭此页面了</div>
+    <button onclick="this.closest('.confirm-overlay').classList.remove('visible')">返回对比</button>
+  </div>
+</div>
+
+<script>
+  const grid = document.getElementById('grid');
+  const overlay = document.getElementById('confirm-overlay');
+  const confirmSlug = document.getElementById('confirm-slug');
+
+  let pickedSlug = null;
+
+  // Restore selection state from server
+  async function initFromServer() {
+    try {
+      const resp = await fetch('/api/selection');
+      const data = await resp.json();
+      if (data.slug) {
+        pickedSlug = data.slug;
+        highlightPicked();
+      }
+    } catch (e) { /* server may not be running */ }
+  }
+  initFromServer();
+
+  grid.addEventListener('click', function(e) {
+    const btn = e.target.closest('.btn-pick');
+    if (!btn) return;
+
+    const slug = btn.dataset.slug;
+    pickedSlug = slug;
+
+    fetch('/api/select', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ slug })
+    }).then(() => fetch('/api/confirm', { method: 'POST' }));
+
+    highlightPicked();
+
+    // Show confirmation after a short delay
+    setTimeout(() => {
+      confirmSlug.textContent = slug;
+      overlay.classList.add('visible');
+    }, 400);
+  });
+
+  function highlightPicked() {
+    grid.querySelectorAll('.col').forEach(col => {
+      if (col.dataset.slug === pickedSlug) {
+        col.classList.add('picked');
+      } else {
+        col.classList.remove('picked');
+      }
+    });
+  }
+</script>
+
+</body>
+</html>

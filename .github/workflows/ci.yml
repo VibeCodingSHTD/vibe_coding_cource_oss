@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    name: Validate courseware & demos
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install -r docs/coursewares/week3/supplementary/crawler-mini/requirements.txt
+
+      - name: Check slides markdown-only rule
+        run: bash scripts/check-slides-md-only.sh
+
+      - name: Build MkDocs site (strict)
+        run: mkdocs build --strict --site-dir /tmp/site-check
+
+      - name: Run crawler-mini unit tests
+        run: |
+          python -m unittest discover \
+            -s docs/coursewares/week3/supplementary/crawler-mini \
+            -p "test_*.py" -v

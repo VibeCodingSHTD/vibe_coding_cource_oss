@@ -1,0 +1,29 @@
+# OS & Editors
+.DS_Store
+**/.DS_Store
+.vscode/
+.idea/
+
+# Python
+.venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Node
+node_modules/
+**/node_modules/
+
+# MkDocs build output
+site/
+
+# Local tooling / agent state
+.claude/*
+!.claude/skills/
+**/.claude/prompt-counter.txt
+**/.obsidian/
+.origin/
+**/.origin/
+temp/
+.env

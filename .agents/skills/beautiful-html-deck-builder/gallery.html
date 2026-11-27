@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HTML Deck 模板画廊 — 34 套设计方案</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #fafaf8;
+    --card-bg: #ffffff;
+    --text: #1a1a1a;
+    --text-muted: #6b6b6b;
+    --border: #e6e4e0;
+    --border-hover: #c4c2be;
+    --accent: #1a1a1a;
+    --selected: #0ea5e9;
+    --selected-bg: #f0f9ff;
+    --chip-bg: #f3f2ef;
+    --chip-hover: #e8e6e2;
+    --chip-active: #1a1a1a;
+    --chip-active-text: #ffffff;
+    --bar-bg: rgba(26,26,26,0.95);
+    --bar-text: #ffffff;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+    --shadow-md: 0 4px 20px rgba(0,0,0,0.12);
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    padding-bottom: 100px;
+  }
+
+  /* Header */
+  .header {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(250,250,248,0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 32px;
+  }
+  .header-inner {
+    max-width: 1440px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 20px; flex-wrap: wrap;
+  }
+  .header h1 { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
+  .header h1 span { color: var(--text-muted); font-weight: 400; }
+
+  .search-wrap { position: relative; flex: 1; min-width: 180px; max-width: 320px; }
+  .search-wrap input {
+    width: 100%; padding: 7px 12px 7px 34px;
+    border: 1px solid var(--border); border-radius: 8px;
+    font-size: 13px; background: var(--card-bg); color: var(--text);
+    outline: none; transition: border-color 0.15s; font-family: inherit;
+  }
+  .search-wrap input:focus { border-color: var(--accent); }
+  .search-wrap .search-icon {
+    position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+    color: var(--text-muted); font-size: 13px; pointer-events: none;
+  }
+
+  /* Filters */
+  .filters {
+    max-width: 1440px; margin: 0 auto; padding: 10px 32px;
+    display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+  }
+  .filter-label {
+    font-size: 11px; font-weight: 600; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap;
+  }
+  .chip-group { display: flex; gap: 5px; flex-wrap: wrap; }
+  .chip {
+    padding: 3px 11px; border-radius: 16px; font-size: 11px;
+    border: 1px solid var(--border); background: var(--chip-bg);
+    cursor: pointer; user-select: none; white-space: nowrap;
+    transition: all 0.12s; color: var(--text-muted);
+  }
+  .chip:hover { background: var(--chip-hover); border-color: var(--border-hover); }
+  .chip.active { background: var(--chip-active); color: var(--chip-active-text); border-color: var(--chip-active); }
+  .chip.mood-toggle {
+    background: transparent; border-style: dashed; color: var(--text-muted);
+    font-weight: 500; cursor: pointer;
+  }
+  .chip.mood-toggle:hover { border-color: var(--accent); color: var(--accent); }
+
+  .filter-select {
+    padding: 3px 10px; border-radius: 16px; font-size: 11px;
+    border: 1px solid var(--border); background: var(--chip-bg);
+    cursor: pointer; color: var(--text); outline: none; font-family: inherit;
+  }
+
+  /* Results bar */
+  .results-bar {
+    max-width: 1440px; margin: 0 auto; padding: 4px 32px 10px;
+    font-size: 13px; color: var(--text-muted);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  /* Grid */
+  .grid-wrap { max-width: 1440px; margin: 0 auto; padding: 0 32px; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+  }
+
+  /* Card */
+  .card {
+    background: var(--card-bg); border: 2px solid var(--border);
+    border-radius: var(--radius); overflow: hidden;
+    transition: all 0.15s; position: relative;
+    box-shadow: var(--shadow-sm);
+  }
+  .card:hover { border-color: var(--border-hover); box-shadow: var(--shadow-md); }
+  .card.selected { border-color: var(--selected); box-shadow: 0 0 0 4px rgba(14,165,233,0.12); }
+
+  .card-preview {
+    position: relative; width: 100%; aspect-ratio: 16 / 9;
+    background: #f0f0ed; overflow: hidden; cursor: pointer;
+  }
+  .card-preview iframe {
+    width: 1920px; height: 1080px;
+    border: none;
+    transform: scale(0.333); transform-origin: top left;
+    pointer-events: none;
+    position: absolute; top: 0; left: 0;
+  }
+  /* The iframe scale is calculated for a 640px wide card: 640/1920 = 0.333 */
+  /* For responsive: we use JS to recalculate, but this is a good default */
+
+  .card-preview .overlay {
+    position: absolute; inset: 0; z-index: 2;
+    /* transparent overlay to catch clicks */
+  }
+
+  .card-info {
+    padding: 14px 18px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; border-top: 1px solid var(--border);
+  }
+  .card-info-left { flex: 1; min-width: 0; }
+  .card-name { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
+  .card-tagline { font-size: 11px; color: var(--text-muted); line-height: 1.4; margin-top: 1px; }
+
+  .card-badges { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px; }
+  .badge {
+    padding: 2px 7px; border-radius: 10px; font-size: 10px; font-weight: 500;
+    letter-spacing: 0.01em; background: #f3f2ef; color: #5a5a5a;
+  }
+  .badge-scheme-light { background: #fef9e7; color: #8a7520; }
+  .badge-scheme-dark { background: #1a1a1a; color: #e0e0e0; }
+  .badge-scheme-mixed { background: #f0eef8; color: #5a4a9a; }
+
+  .card-select {
+    flex-shrink: 0; padding: 7px 20px;
+    border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+    background: transparent; font-size: 13px; font-weight: 500;
+    cursor: pointer; color: var(--text); transition: all 0.12s;
+    font-family: inherit; white-space: nowrap;
+  }
+  .card-select:hover { border-color: var(--accent); background: var(--accent); color: #fff; }
+  .card.selected .card-select { border-color: var(--selected); background: var(--selected); color: #fff; }
+
+  .card-check {
+    display: none; position: absolute; top: 12px; right: 14px; z-index: 5;
+    width: 24px; height: 24px; border-radius: 50%;
+    background: var(--selected); color: #fff; font-size: 13px;
+    align-items: center; justify-content: center; font-weight: 700;
+  }
+  .card.selected .card-check { display: flex; }
+
+  /* Pagination */
+  .pagination {
+    display: flex; align-items: center; justify-content: center;
+    gap: 4px; margin-top: 24px; padding: 0 32px;
+  }
+  .page-btn {
+    min-width: 36px; height: 36px; padding: 0 8px;
+    border: 1px solid var(--border); border-radius: 8px;
+    background: var(--card-bg); cursor: pointer; font-size: 13px;
+    font-family: inherit; color: var(--text); transition: all 0.12s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .page-btn:hover { border-color: var(--border-hover); background: var(--chip-hover); }
+  .page-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .page-btn:disabled { opacity: 0.35; cursor: default; pointer-events: none; }
+  .page-info { font-size: 13px; color: var(--text-muted); padding: 0 12px; }
+
+  /* Bottom bar */
+  .selection-bar {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 200;
+    background: var(--bar-bg); color: var(--bar-text);
+    padding: 14px 32px; display: flex; align-items: center;
+    justify-content: center; gap: 20px;
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    transform: translateY(100%); transition: transform 0.25s cubic-bezier(0.16,1,0.3,1);
+    font-size: 14px;
+  }
+  .selection-bar.visible { transform: translateY(0); }
+  .selection-bar .sel-name { font-weight: 600; }
+  .selection-bar .sel-tagline { opacity: 0.65; font-size: 13px; }
+  .selection-bar button {
+    padding: 8px 24px; border-radius: var(--radius-sm); border: none;
+    font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit;
+    background: #ffffff; color: #1a1a1a; transition: opacity 0.12s;
+  }
+  .selection-bar button:hover { opacity: 0.85; }
+  .selection-bar .sel-clear {
+    background: transparent; color: rgba(255,255,255,0.6);
+    border: 1px solid rgba(255,255,255,0.2); font-weight: 400;
+  }
+
+  .empty {
+    text-align: center; padding: 80px 20px; color: var(--text-muted);
+    grid-column: 1 / -1;
+  }
+  .empty strong { display: block; font-size: 16px; margin-bottom: 6px; color: var(--text); }
+
+  /* Confirmation overlay */
+  .confirm-overlay {
+    display: none; position: fixed; inset: 0; z-index: 300;
+    background: rgba(0,0,0,0.7); backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    align-items: center; justify-content: center;
+  }
+  .confirm-overlay.visible { display: flex; }
+  .confirm-dialog {
+    background: #fff; border-radius: 16px; padding: 40px 48px;
+    text-align: center; max-width: 440px; box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+    animation: confirmIn 0.3s cubic-bezier(0.16,1,0.3,1);
+  }
+  @keyframes confirmIn {
+    from { opacity: 0; transform: scale(0.92) translateY(12px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .confirm-dialog .confirm-icon {
+    font-size: 48px; margin-bottom: 12px;
+  }
+  .confirm-dialog h3 {
+    font-size: 18px; font-weight: 600; margin-bottom: 6px;
+    letter-spacing: -0.01em;
+  }
+  .confirm-dialog .confirm-slug {
+    font-size: 13px; color: var(--text-muted); margin-bottom: 16px;
+    font-family: "SF Mono", "Fira Code", monospace;
+  }
+  .confirm-dialog .confirm-hint {
+    font-size: 13px; color: #8a8a8a; margin-top: 16px;
+    padding-top: 16px; border-top: 1px solid var(--border);
+  }
+  .confirm-dialog button {
+    margin-top: 8px; padding: 10px 28px; border-radius: 8px;
+    border: none; font-size: 14px; font-weight: 600; cursor: pointer;
+    font-family: inherit; background: var(--accent); color: #fff;
+    transition: opacity 0.12s;
+  }
+  .confirm-dialog button:hover { opacity: 0.8; }
+
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: 1fr; }
+    .header, .filters, .grid-wrap, .results-bar { padding-left: 16px; padding-right: 16px; }
+    .header-inner { flex-direction: column; align-items: flex-start; }
+    .search-wrap { max-width: 100%; }
+    .selection-bar { flex-wrap: wrap; gap: 10px; padding: 12px 16px; font-size: 13px; }
+  }
+
+  /* Pre-filter banner */
+  .prefilter-banner {
+    max-width: 1440px; margin: 10px auto 0; padding: 0 32px;
+    display: none;
+  }
+  .prefilter-banner.visible { display: block; }
+  .prefilter-banner-inner {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 10px 16px;
+    background: #f0f9ff; border: 1px solid #bae6fd;
+    border-radius: 10px; font-size: 13px;
+  }
+  .prefilter-banner-inner .pf-text { color: #0369a1; }
+  .prefilter-banner-inner .pf-text strong { font-weight: 600; }
+  .prefilter-banner .pf-clear {
+    padding: 4px 14px; border: 1px solid #bae6fd; border-radius: 6px;
+    background: #fff; cursor: pointer; font-size: 12px; font-weight: 500;
+    font-family: inherit; color: #0369a1; white-space: nowrap;
+    transition: all 0.12s;
+  }
+  .prefilter-banner .pf-clear:hover { background: #e0f2fe; border-color: #7dd3fc; }
+
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-inner">
+    <h1>HTML Deck 模板画廊 <span>34 套方案</span></h1>
+    <div class="search-wrap">
+      <span class="search-icon">&#x1F50D;</span>
+      <input type="text" id="search" placeholder="搜索模板名称、风格、场景..." autocomplete="off">
+    </div>
+  </div>
+</div>
+
+<div class="prefilter-banner" id="prefilter-banner">
+  <div class="prefilter-banner-inner">
+    <span class="pf-text">已根据你的偏好筛选，显示 <strong id="pf-count"></strong></span>
+    <button class="pf-clear" id="pf-clear">查看全部 34 个模板 →</button>
+  </div>
+</div>
+
+<div class="filters" id="filters">
+  <span class="filter-label">氛围</span>
+  <div class="chip-group" id="mood-chips"></div>
+  <span class="filter-label" style="margin-left:6px;">正式度</span>
+  <select class="filter-select" id="filter-formality">
+    <option value="">全部</option>
+    <option value="low">轻松</option>
+    <option value="medium-low">半正式</option>
+    <option value="medium">中等</option>
+    <option value="medium-high">偏正式</option>
+    <option value="high">正式</option>
+  </select>
+  <span class="filter-label">密度</span>
+  <select class="filter-select" id="filter-density">
+    <option value="">全部</option>
+    <option value="low">低</option>
+    <option value="medium">中</option>
+    <option value="high">高</option>
+  </select>
+  <span class="filter-label">色调</span>
+  <select class="filter-select" id="filter-scheme">
+    <option value="">全部</option>
+    <option value="light">亮色</option>
+    <option value="dark">暗色</option>
+    <option value="mixed">混合</option>
+  </select>
+</div>
+
+<div class="results-bar" id="results-bar"></div>
+<div class="grid-wrap"><div class="grid" id="grid"></div></div>
+<div class="pagination" id="pagination"></div>
+
+<div class="selection-bar" id="selection-bar">
+  <span>✅ 已选择: <span class="sel-name" id="sel-name"></span></span>
+  <span class="sel-tagline" id="sel-tagline"></span>
+  <button id="sel-confirm">确认选择</button>
+  <button class="sel-clear" id="sel-clear">清除</button>
+</div>
+
+<div class="confirm-overlay" id="confirm-overlay">
+  <div class="confirm-dialog">
+    <div class="confirm-icon">✅</div>
+    <h3>选择已确认</h3>
+    <div class="confirm-slug" id="confirm-slug"></div>
+    <p style="font-size:14px;color:#5a5a5a;">Agent 已收到你的选择，将继续生成课件。</p>
+    <div class="confirm-hint">你可以关闭此页面了</div>
+    <button onclick="this.closest('.confirm-overlay').classList.remove('visible')">返回画廊</button>
+  </div>
+</div>
+
+<script>
+// ── Template data ──────────────────────────────────────────
+const TEMPLATES = [
+  {"slug":"8-bit-orbit","name":"8-Bit Orbit","tagline":"Pixel-art neon arcade aesthetic on a deep navy void.","mood":["retro-tech","playful","cyberpunk","energetic"],"tone":["geeky","neon","rebellious","sci-fi"],"occasion":["gaming pitch","hackathon demo","web3 / crypto deck","indie product launch","developer tools","synthwave brand"],"formality":"low","density":"medium","scheme":"dark","palette":["#F0A6CA","#5EDCF4","#F4D03F","#0F1B3D","#E2D5F2"]},
+  {"slug":"biennale-yellow","name":"Biennale Yellow","tagline":"Solar yellow on warm parchment with deep indigo serif and atmospheric sun-glow gradients.","mood":["editorial","atmospheric","warm","cultural-institution","poster-like"],"tone":["literary","considered","contemplative","warm-modern","Dutch-editorial"],"occasion":["exhibition or biennale","arts institution programme","design or typography conference","literary or curatorial publication","studio annual report","museum season announcement"],"formality":"high","density":"medium","scheme":"light","palette":["#E9E5DB","#1B2566","#F1EE2E","#E26B4A","#F0DA7C"]},
+  {"slug":"block-frame","name":"BlockFrame","tagline":"Neobrutalist deck with pastel-neon color blocks and chunky black borders.","mood":["bold","playful","graphic","fresh"],"tone":["confident","graphic","pop","design-led"],"occasion":["creative agency pitch","indie SaaS launch","designer portfolio","brand redesign","modern startup deck"],"formality":"medium-low","density":"high","scheme":"light","palette":["#FE90E8","#C0F7FE","#99E885","#F7CB46","#000000"]},
+  {"slug":"blue-professional","name":"Blue Professional","tagline":"Cream paper background with electric cobalt blue accents; clean modern professional.","mood":["professional","modern","calm","trustworthy"],"tone":["clean","considered","polished","neutral"],"occasion":["B2B SaaS pitch","consulting deliverable","internal review","advisory pitch","investor update"],"formality":"medium-high","density":"medium","scheme":"light","palette":["#FDFAE7","#1E2BFA","#111111","#6B6B6B"]},
+  {"slug":"bold-poster","name":"Bold Poster","tagline":"Editorial poster aesthetic with massive Shrikhand display and a single fire-engine red accent.","mood":["bold","editorial","loud","confident"],"tone":["dramatic","graphic","sharp","intentional"],"occasion":["brand manifesto","creative-led pitch","magazine / editorial","founder vision deck","art / culture"],"formality":"medium","density":"low","scheme":"light","palette":["#FFFFFF","#1C1410","#D8000F","#F5F2EF"]},
+  {"slug":"broadside","name":"Broadside","tagline":"Dark editorial canvas with a single fire orange accent and bilingual Latin/Chinese type stack.","mood":["editorial","dramatic","loud","newspaper"],"tone":["graphic","punchy","literary","considered"],"occasion":["brand manifesto","founder vision deck","magazine / cultural pitch","design talk","bilingual EN/CN deck","campaign launch"],"formality":"medium-high","density":"medium","scheme":"dark","palette":["#111111","#f0ece5","#e85d26","#282826","#888880"]},
+  {"slug":"capsule","name":"Capsule","tagline":"Modular pill-shaped cards on warm bone with a full pastel-pop palette.","mood":["playful","modern","warm","fresh","fun"],"tone":["upbeat","graphic","approachable","cool"],"occasion":["lifestyle brand","creator portfolio","DTC product launch","wellness or beauty pitch","Y2K-tinged brand work"],"formality":"medium-low","density":"medium","scheme":"light","palette":["#F5F5F0","#E85D4E","#C4D94E","#C5B5E0","#8BB4F7"]},
+  {"slug":"cartesian","name":"Cartesian","tagline":"Quiet warm-neutral palette with classical Playfair serifs; tasteful and unhurried.","mood":["quiet","considered","elegant","warm-minimal"],"tone":["classical","literary","restrained","confident-quiet"],"occasion":["investment thesis","white paper","advisory deliverable","research report","book / longform pitch","gallery / cultural"],"formality":"high","density":"low","scheme":"light","palette":["#EDE8E0","#1A1A1A","#5A5A5A","#8A8178","#B8B0A4"]},
+  {"slug":"cobalt-grid","name":"Cobalt Grid","tagline":"Electric cobalt serifs on a graph-paper canvas, anchored by stair-stepped pixel-glitch decorations and slim hairline rules.","mood":["editorial","design-research","studious","modernist","tech-print","monochrome"],"tone":["considered","literary","studious","quietly-modern","editorial"],"occasion":["design trend or research report","studio annual or seasonal bulletin","creative agency capabilities deck","art or architecture publication","academic / curatorial publication","newsletter or zine pitch"],"formality":"high","density":"medium","scheme":"light","palette":["#F0EBDE","#1F2BE0","#5560E5"]},
+  {"slug":"coral","name":"Coral","tagline":"Cream and coral on near-black, set in oversized Bebas Neue.","mood":["bold","warm","modern","confident"],"tone":["graphic","punchy","magazine"],"occasion":["fashion / beauty pitch","fitness brand","F&B brand deck","lifestyle launch","creative agency"],"formality":"medium","density":"medium","scheme":"mixed","palette":["#1A1A1A","#F5F0E8","#E85D5D","#D44A4A","#6B6B6B"]},
+  {"slug":"creative-mode","name":"Creative Mode","tagline":"Cream paper canvas with confident multi-color (green, pink, orange, yellow) accents and Archivo Black display.","mood":["creative","confident","playful","design-led"],"tone":["graphic","expressive","modern"],"occasion":["creative agency pitch","design studio deck","ad shop credentials","brand creative review","concept presentation"],"formality":"medium","density":"medium-high","scheme":"light","palette":["#EFE9D9","#1F8A4C","#F06CA8","#E85A1F","#F5C518"]},
+  {"slug":"daisy-days","name":"Daisy Days","tagline":"Cheerful pastel deck with hand-drawn daisies, stars, and rainbows. Friendly, soft, and warm.","mood":["cheerful","playful","warm","sunny","wholesome"],"tone":["friendly","soft","encouraging","approachable","lighthearted"],"occasion":["education / classroom","kids product launch","wellness program","community workshop","creator portfolio (craft / illustration)","team kickoff","wedding / baby shower planning"],"formality":"low","density":"medium","scheme":"light","palette":["#F5F0E6","#7ECDC0","#F7C8D4","#FDE68A","#A8E6CF"]},
+  {"slug":"editorial-forest","name":"Editorial Forest","tagline":"Forest green, dusty pink, and warm cream meet Source Serif 4 in a quiet, intentional quarterly-review deck.","mood":["editorial","quiet","considered","warm","intentional"],"tone":["literary","thoughtful","warm","low-pressure"],"occasion":["quarterly review","internal readout","studio update","creative agency deck","research recap"],"formality":"medium","density":"medium","scheme":"mixed","palette":["#2e4a2a","#e89cb1","#efe7d4","#1a1a17"]},
+  {"slug":"editorial-tri-tone","name":"Editorial Tri-Tone","tagline":"Three-color editorial system: dusty pink, mustard cream, and deep burgundy, set in Bricolage + Instrument Serif.","mood":["editorial","warm","intentional","moody"],"tone":["literary","warm","considered","stylish"],"occasion":["editorial / magazine pitch","fashion brand deck","lifestyle media","literary / cultural","art direction review"],"formality":"medium-high","density":"medium","scheme":"mixed","palette":["#F2B6C6","#F2D86A","#7A1F35"]},
+  {"slug":"emerald-editorial","name":"Emerald Editorial","tagline":"A magazine-cover business deck: emerald + navy + paper, double-rule masthead ornaments, and a bold Bodoni-style display serif.","mood":["editorial","considered","confident","magazine-cover"],"tone":["literary","authoritative","warm","designed"],"occasion":["leadership presentation","quarterly review","strategy readout","planning office deck","executive briefing"],"formality":"medium-high","density":"medium","scheme":"mixed","palette":["#3CD896","#0F1A5C","#F1E9D6"]},
+  {"slug":"grove","name":"Grove","tagline":"Forest-green canvas with cream type, classical Playfair serifs, and a single rust accent.","mood":["organic","considered","warm","literary","natural"],"tone":["classical","warm","considered","patient"],"occasion":["sustainability brand","wellness brand","outdoor / nature product","winery or restaurant","literary or arts deck","advisory deliverable","bilingual EN/CN deck"],"formality":"medium-high","density":"medium","scheme":"mixed","palette":["#192b1b","#d4cfbf","#c8524a","#e8e4d6"]},
+  {"slug":"long-table","name":"Long Table","tagline":"Warm cream and rust-red supper-club aesthetic with bold uppercase grotesk headlines, Fraunces serifs, and pill-shaped outlined buttons.","mood":["warm","intimate","modern","friendly","small-batch","social","hospitality"],"tone":["warm","playful","considered","social","magazine-friendly","modern-editorial"],"occasion":["supper club or dinner series","event or community gathering","small hospitality / restaurant brand","creative studio open house","membership or subscription pitch","wine or food brand catalogue","modern lifestyle brand"],"formality":"medium","density":"medium","scheme":"light","palette":["#FAF1E2","#B53D2A","#8E2D1F"]},
+  {"slug":"mat","name":"Mat","tagline":"Dark sage canvas with bone paper and burnt-orange accent; mid-century modern with wood undertones.","mood":["warm-modern","considered","tactile","mid-century"],"tone":["warm","design-led","intentional","considered"],"occasion":["design studio credentials","architecture / interior brand","ceramics or craft brand","furniture pitch","advisory deliverable","bilingual EN/CN deck"],"formality":"medium","density":"medium","scheme":"mixed","palette":["#232e26","#f0e8d2","#c07030","#7a4e24"]},
+  {"slug":"monochrome","name":"Monochrome","tagline":"Ivory ledger paper with all-black type; Lora serif headlines, Jost body, no color at all.","mood":["restrained","literary","archival","ledger"],"tone":["literary","considered","neutral","honest"],"occasion":["user research synthesis","white paper","longform report","academic deck","policy brief","advisory deliverable","bilingual EN/CN deck"],"formality":"high","density":"high","scheme":"light","palette":["#fafadf","#1a1a16","#5e5e54"]},
+  {"slug":"neo-grid-bold","name":"Neo-Grid Bold","tagline":"Editorial neo-brutalism with a single neon yellow accent on off-white paper.","mood":["confident","punchy","editorial","modern"],"tone":["bold","minimal","design-led","graphic"],"occasion":["product launch","design review","founder pitch","brand deck","consulting findings","conference talk"],"formality":"medium","density":"high","scheme":"light","palette":["#ECECE8","#0A0A0A","#E6FF3D","#8A8A85"]},
+  {"slug":"peoples-platform","name":"People's Platform","tagline":"Activist poster energy: blue, orange, red on cream, with Alfa Slab + Caveat Brush.","mood":["activist","loud","graphic","honest"],"tone":["punchy","direct","expressive","warm-bold"],"occasion":["cultural commentary","manifesto","community / civic deck","design talk","campaign pitch","founder vision"],"formality":"medium-low","density":"medium-high","scheme":"light","palette":["#2C2CDC","#F2A03A","#E83A2A","#F4E9D6","#0E0E14"]},
+  {"slug":"pin-and-paper","name":"Pin & Paper","tagline":"Yellow paper with safety-pin illustrations, ink-blue handwritten Caveat, paper-grain texture.","mood":["crafted","handmade","warm","thoughtful","literary"],"tone":["literary","intimate","warm","grounded"],"occasion":["research findings with personality","qualitative report","founder reflection","creator essay deck","workshop debrief"],"formality":"medium","density":"medium","scheme":"light","palette":["#EFE56A","#1F3A8A","#C2342B","#F8F1D6"]},
+  {"slug":"pink-script","name":"Pink Script — After Hours","tagline":"Black canvas, hot pink accent, pearl-cream paper, Instrument Serif headlines: late-night editorial luxury.","mood":["nocturnal","moody","intentional","luxe","expressive"],"tone":["literary","sultry","considered","magazine"],"occasion":["fashion brand deck","creator personal brand","after-hours product (nightlife / dating / spirits)","luxury launch","editorial feature"],"formality":"medium-high","density":"low","scheme":"dark","palette":["#060507","#ED3D8C","#F5EDF1","#B81D67"]},
+  {"slug":"playful","name":"Playful","tagline":"Sun-warm peach background with Syne display: a friendly indie launch deck.","mood":["warm","approachable","indie","friendly"],"tone":["upbeat","informal","welcoming"],"occasion":["creator portfolio","indie product launch","lifestyle brand","small-business pitch","newsletter / community"],"formality":"low","density":"medium","scheme":"light","palette":["#F0C8A0","#1A1A1A","#F7DEC6"]},
+  {"slug":"raw-grid","name":"Raw Grid","tagline":"Neo-brutalist deck with thick borders, offset shadows, and a pink/sage/ink palette.","mood":["raw","punchy","energetic","confident"],"tone":["direct","modern","no-nonsense","graphic"],"occasion":["startup pitch","accelerator demo day","founder pitch","indie product launch","brand deck","creator portfolio"],"formality":"medium-low","density":"high","scheme":"light","palette":["#FFFFFF","#0A0A0A","#F2D4CF","#E5EDD6"]},
+  {"slug":"retro-windows","name":"Retro Windows","tagline":"Windows 95 chrome: gray title bars, MS Sans Serif, pixel typography, full nostalgia.","mood":["nostalgic","retro","geeky","playful"],"tone":["winking","nostalgic","geeky","fun"],"occasion":["retro gaming pitch","Y2K brand","creator portfolio (90s aesthetic)","tech-history talk","shitpost-but-make-it-fancy deck"],"formality":"low","density":"medium","scheme":"light","palette":["#C0C0C0","#000080","#1084D0","#FFFFFF","#000000"]},
+  {"slug":"retro-zine","name":"Retro Zine","tagline":"Beige paper with green accent and Bebas Neue + Caveat: a riso-printed zine in HTML form.","mood":["crafted","lo-fi","underground","warm-retro"],"tone":["scrappy","warm","intentional","DIY"],"occasion":["indie zine / publication","music or arts brand","creator portfolio","small-batch / craft launch","cultural / community deck"],"formality":"medium-low","density":"medium","scheme":"light","palette":["#C8B99A","#008F4D","#1A1A1A","#F4EFE6"]},
+  {"slug":"sakura-chroma","name":"Sakura Chroma","tagline":"Vintage Japanese cassette-package aesthetic: cream paper, diagonal rainbow ribbons, condensed bold type, JIS-style spec checkboxes.","mood":["retro","playful","kawaii-tech","warm","tactile","product-catalogue"],"tone":["playful","confident","warm","tactile","80s-Japanese-tech"],"occasion":["product launch or catalogue","indie hardware or analog studio brand","music label or release schedule","creative studio annual report","magazine or zine pitch","vintage-flavored brand campaign"],"formality":"low","density":"medium","scheme":"light","palette":["#F1E6CB","#E5392A","#E54489","#F09131","#F0BC2A"]},
+  {"slug":"scatterbrain","name":"Scatterbrain","tagline":"Post-it inspired: pastel sticky notes, Caveat handwriting, Shrikhand and Zilla Slab type stack.","mood":["playful","creative","warm","messy-on-purpose","workshop"],"tone":["informal","warm","expressive","human"],"occasion":["brainstorm / workshop","creative agency credentials","design-thinking session","ideation pitch","art-direction review"],"formality":"low","density":"high","scheme":"light","palette":["#FFE066","#A5D8FF","#FFC9C9","#B2F2BB","#FFCC80"]},
+  {"slug":"signal","name":"Signal","tagline":"Deep navy canvas with bone paper and a single muted-gold accent; institutional with quiet weight.","mood":["institutional","trustworthy","considered","weighty"],"tone":["sober","polished","established","literary"],"occasion":["investor deck","consulting deliverable","board presentation","legal / policy brief","academic deck","advisory pitch","bilingual EN/CN deck"],"formality":"high","density":"high","scheme":"mixed","palette":["#1c2644","#e2dcd0","#c8a870","#f0ece3"]},
+  {"slug":"soft-editorial","name":"Soft Editorial","tagline":"Cormorant Garamond serif on warm paper with sage, blush, and lemon accents.","mood":["literary","elegant","quiet","warm-classical"],"tone":["literary","considered","warm","magazine"],"occasion":["editorial feature","longform brand story","gallery or museum","literary pitch","advisory deliverable","wedding / lifestyle media"],"formality":"high","density":"low","scheme":"light","palette":["#F2EEDF","#2A241B","#E1A4C2","#D6DD63","#B7C7A8"]},
+  {"slug":"stencil-tablet","name":"Stencil & Tablet","tagline":"Bone paper with stencil-cut headlines and a six-color earth palette: archaeology meets brand.","mood":["archival","earthy","tactile","considered","graphic"],"tone":["weighty","considered","tactile","literary"],"occasion":["museum / cultural institution","art / architecture brand","longform research","heritage / craft brand","manifesto"],"formality":"medium-high","density":"medium","scheme":"light","palette":["#E2DCC9","#0A0A0A","#A06A3C","#C73B7A","#EE7A2E"]},
+  {"slug":"studio","name":"Studio","tagline":"Black canvas with electric-yellow type; high-voltage design studio aesthetic.","mood":["electric","bold","graphic","design-led","high-contrast"],"tone":["graphic","loud","modern","intentional"],"occasion":["design studio credentials","creative agency pitch","brand showcase","art-direction review","fashion / sneaker brand","bilingual EN/CN deck"],"formality":"medium","density":"medium","scheme":"dark","palette":["#1c1c1c","#f5d200","#f5d200"]},
+  {"slug":"vellum","name":"Vellum","tagline":"Deep navy canvas with warm-yellow Cormorant serifs and a single dusty teal accent. A quiet, scholarly aesthetic.","mood":["scholarly","literary","considered","quiet","intellectual"],"tone":["literary","considered","patient","intelligent"],"occasion":["research findings","white paper or longform report","academic or university deck","advisory deliverable","literary or editorial pitch","founder reflection / vision deck","bilingual EN/CN deck"],"formality":"high","density":"low","scheme":"dark","palette":["#2a3870","#E8D85C","#3a7878"]}
+];
+
+const CARDS_PER_PAGE = 4;
+
+// ── State ──────────────────────────────────────────────────
+let activeMoods = new Set();
+let selectedSlug = null;
+let filterFormality = '';
+let filterDensity = '';
+let filterScheme = '';
+let searchQuery = '';
+let currentPage = 1;
+
+// ── Collect all moods, sorted by frequency ─────────────────
+const moodFreq = {};
+TEMPLATES.forEach(t => t.mood.forEach(m => { moodFreq[m] = (moodFreq[m] || 0) + 1; }));
+const allMoods = Object.entries(moodFreq)
+  .sort((a, b) => b[1] - a[1])  // most frequent first
+  .map(([mood]) => mood);
+
+// Only show top N moods by default, rest behind expander
+const MOOD_VISIBLE_DEFAULT = 16;
+const topMoods = allMoods.slice(0, MOOD_VISIBLE_DEFAULT);
+const moreMoods = allMoods.slice(MOOD_VISIBLE_DEFAULT);
+
+// ── Render mood chips ──────────────────────────────────────
+const moodChipsEl = document.getElementById('mood-chips');
+let moodExpanded = false;
+
+function renderMoodChip(m, container) {
+  const chip = document.createElement('span');
+  chip.className = 'chip';
+  if (activeMoods.has(m)) chip.classList.add('active');
+  chip.textContent = m;
+  chip.dataset.mood = m;
+  chip.addEventListener('click', () => {
+    if (activeMoods.has(m)) { activeMoods.delete(m); chip.classList.remove('active'); }
+    else { activeMoods.add(m); chip.classList.add('active'); }
+    currentPage = 1;
+    syncURLParams();
+    renderAll();
+    renderMoodChips();
+  });
+  container.appendChild(chip);
+}
+
+function renderMoodChips() {
+  moodChipsEl.innerHTML = '';
+
+  topMoods.forEach(m => renderMoodChip(m, moodChipsEl));
+
+  if (moreMoods.length > 0) {
+    const toggle = document.createElement('span');
+    toggle.className = 'chip mood-toggle';
+    toggle.textContent = moodExpanded ? '收起 ▲' : `更多 ${moreMoods.length} ▼`;
+    toggle.addEventListener('click', () => {
+      moodExpanded = !moodExpanded;
+      renderMoodChips();
+    });
+    moodChipsEl.appendChild(toggle);
+
+    if (moodExpanded) {
+      moreMoods.forEach(m => renderMoodChip(m, moodChipsEl));
+    }
+  }
+}
+
+// ── URL param parsing ──────────────────────────────────────
+function parseURLParams() {
+  const params = new URLSearchParams(window.location.search);
+  const moods = params.get('mood');
+  if (moods) {
+    moods.split(',').forEach(m => {
+      if (allMoods.includes(m.trim())) activeMoods.add(m.trim());
+    });
+  }
+  if (params.get('formality') && ['low','medium-low','medium','medium-high','high'].includes(params.get('formality'))) {
+    filterFormality = params.get('formality');
+    document.getElementById('filter-formality').value = filterFormality;
+  }
+  if (params.get('density') && ['low','medium','high'].includes(params.get('density'))) {
+    filterDensity = params.get('density');
+    document.getElementById('filter-density').value = filterDensity;
+  }
+  if (params.get('scheme') && ['light','dark','mixed'].includes(params.get('scheme'))) {
+    filterScheme = params.get('scheme');
+    document.getElementById('filter-scheme').value = filterScheme;
+  }
+  return { moods, formality: filterFormality, density: filterDensity, scheme: filterScheme };
+}
+
+function syncURLParams() {
+  const params = new URLSearchParams();
+  if (activeMoods.size > 0) params.set('mood', [...activeMoods].join(','));
+  if (filterFormality) params.set('formality', filterFormality);
+  if (filterDensity) params.set('density', filterDensity);
+  if (filterScheme) params.set('scheme', filterScheme);
+  const qs = params.toString();
+  const newURL = qs ? window.location.pathname + '?' + qs : window.location.pathname;
+  window.history.replaceState({}, '', newURL);
+}
+
+function hasActiveFilters() {
+  return activeMoods.size > 0 || filterFormality || filterDensity || filterScheme;
+}
+
+// Parse initial URL params
+parseURLParams();
+
+// ── Filter dropdowns ───────────────────────────────────────
+['filter-formality','filter-density','filter-scheme'].forEach(id => {
+  document.getElementById(id).addEventListener('change', function() {
+    if (id === 'filter-formality') filterFormality = this.value;
+    if (id === 'filter-density') filterDensity = this.value;
+    if (id === 'filter-scheme') filterScheme = this.value;
+    currentPage = 1;
+    syncURLParams();
+    renderAll();
+  });
+});
+
+// ── Search ─────────────────────────────────────────────────
+document.getElementById('search').addEventListener('input', function() {
+  searchQuery = this.value.toLowerCase().trim();
+  currentPage = 1;
+  renderAll();
+});
+
+// ── Filter logic ───────────────────────────────────────────
+function filterTemplates() {
+  return TEMPLATES.filter(t => {
+    if (activeMoods.size > 0) {
+      for (const m of activeMoods) { if (!t.mood.includes(m)) return false; }
+    }
+    if (filterFormality && t.formality !== filterFormality) return false;
+    if (filterDensity && t.density !== filterDensity) return false;
+    if (filterScheme && t.scheme !== filterScheme) return false;
+    if (searchQuery) {
+      const hay = (t.name + ' ' + t.tagline + ' ' + t.mood.join(' ') + ' ' + t.tone.join(' ') + ' ' + t.occasion.join(' ')).toLowerCase();
+      if (!hay.includes(searchQuery)) return false;
+    }
+    return true;
+  });
+}
+
+// ── Scheme badge ───────────────────────────────────────────
+function schemeBadge(scheme) {
+  if (scheme === 'dark') return '<span class="badge badge-scheme-dark">暗色</span>';
+  if (scheme === 'mixed') return '<span class="badge badge-scheme-mixed">混合</span>';
+  return '<span class="badge badge-scheme-light">亮色</span>';
+}
+
+function fmtFormality(f) {
+  const map = { 'low':'轻松','medium-low':'半正式','medium':'中等','medium-high':'偏正式','high':'正式' };
+  return map[f] || f;
+}
+
+function densityLabel(d) {
+  if (d === 'high') return '高密度';
+  if (d === 'low') return '低密度';
+  return '中密度';
+}
+
+// ── Render ─────────────────────────────────────────────────
+const gridEl = document.getElementById('grid');
+const resultsBar = document.getElementById('results-bar');
+const paginationEl = document.getElementById('pagination');
+const selectionBar = document.getElementById('selection-bar');
+
+function renderAll() {
+  renderGrid();
+  renderPagination();
+}
+
+function renderGrid() {
+  const filtered = filterTemplates();
+  const totalPages = Math.ceil(filtered.length / CARDS_PER_PAGE);
+  if (currentPage > totalPages) currentPage = Math.max(1, totalPages);
+
+  const start = (currentPage - 1) * CARDS_PER_PAGE;
+  const pageItems = filtered.slice(start, start + CARDS_PER_PAGE);
+
+  // Prefilter banner
+  const banner = document.getElementById('prefilter-banner');
+  const bannerCount = document.getElementById('pf-count');
+  if (hasActiveFilters() || searchQuery) {
+    banner.classList.add('visible');
+    bannerCount.textContent = `${filtered.length} / ${TEMPLATES.length} 个模板`;
+  } else {
+    banner.classList.remove('visible');
+  }
+
+  resultsBar.innerHTML = `
+    显示 ${start + 1}-${Math.min(start + CARDS_PER_PAGE, filtered.length)} / ${filtered.length} 个模板
+    ${filtered.length < TEMPLATES.length ? `（共 ${TEMPLATES.length} 个，已筛选）` : ''}
+  `;
+
+  if (filtered.length === 0) {
+    gridEl.innerHTML = '<div class="empty"><strong>没有匹配的模板</strong><br>试试调整筛选条件</div>';
+    return;
+  }
+
+  gridEl.innerHTML = pageItems.map(t => {
+    const sel = t.slug === selectedSlug ? ' selected' : '';
+    const iframeSrc = 'templates/' + t.slug + '/template.html';
+
+    return `
+      <div class="card${sel}" data-slug="${t.slug}">
+        <div class="card-check">✓</div>
+        <div class="card-preview" data-slug="${t.slug}">
+          <iframe src="${iframeSrc}" loading="lazy"></iframe>
+          <div class="overlay" data-slug="${t.slug}"></div>
+        </div>
+        <div class="card-info">
+          <div class="card-info-left">
+            <div class="card-name">${t.name}</div>
+            <div class="card-tagline">${t.tagline}</div>
+            <div class="card-badges">
+              <span class="badge">${fmtFormality(t.formality)}</span>
+              <span class="badge">${densityLabel(t.density)}</span>
+              ${schemeBadge(t.scheme)}
+            </div>
+          </div>
+          <button class="card-select" data-slug="${t.slug}">选择此模板</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // Attach click handlers
+  gridEl.querySelectorAll('.card-preview, .card-select').forEach(el => {
+    el.addEventListener('click', function(e) {
+      e.stopPropagation();
+      selectTemplate(this.dataset.slug);
+    });
+  });
+}
+
+function renderPagination() {
+  const filtered = filterTemplates();
+  const totalPages = Math.ceil(filtered.length / CARDS_PER_PAGE);
+  if (totalPages <= 1) { paginationEl.innerHTML = ''; return; }
+
+  let html = '';
+  html += `<button class="page-btn" ${currentPage === 1 ? 'disabled' : ''} data-page="${currentPage - 1}">← 上一页</button>`;
+
+  for (let i = 1; i <= totalPages; i++) {
+    if (totalPages <= 7 || i === 1 || i === totalPages || Math.abs(i - currentPage) <= 1) {
+      html += `<button class="page-btn${i === currentPage ? ' active' : ''}" data-page="${i}">${i}</button>`;
+    } else if (i === 2 && currentPage > 4) {
+      html += '<span class="page-info">…</span>';
+    } else if (i === totalPages - 1 && currentPage < totalPages - 3) {
+      html += '<span class="page-info">…</span>';
+    }
+  }
+
+  html += `<button class="page-btn" ${currentPage === totalPages ? 'disabled' : ''} data-page="${currentPage + 1}">下一页 →</button>`;
+  paginationEl.innerHTML = html;
+
+  paginationEl.querySelectorAll('.page-btn:not([disabled])').forEach(btn => {
+    btn.addEventListener('click', function() {
+      currentPage = parseInt(this.dataset.page);
+      renderAll();
+      gridEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+}
+
+// ── Selection ──────────────────────────────────────────────
+function selectTemplate(slug) {
+  selectedSlug = slug;
+  const t = TEMPLATES.find(x => x.slug === slug);
+  if (!t) return;
+
+  fetch('/api/select', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ slug })
+  });
+
+  document.getElementById('sel-name').textContent = t.name;
+  document.getElementById('sel-tagline').textContent = t.tagline;
+  selectionBar.classList.add('visible');
+  renderGrid();
+}
+
+// ── Selection bar buttons ──────────────────────────────────
+document.getElementById('sel-confirm').addEventListener('click', function() {
+  this.textContent = '✓ 已确认';
+  this.style.opacity = '0.8';
+  fetch('/api/confirm', { method: 'POST' });
+
+  // Show fullscreen confirmation overlay — the key signal for the agent
+  const t = TEMPLATES.find(x => x.slug === selectedSlug);
+  document.getElementById('confirm-slug').textContent = t ? t.slug : '';
+  document.getElementById('confirm-overlay').classList.add('visible');
+});
+
+document.getElementById('sel-clear').addEventListener('click', function() {
+  selectedSlug = null;
+  fetch('/api/reset', { method: 'POST' });
+  selectionBar.classList.remove('visible');
+  renderGrid();
+});
+
+// ── Iframe scale recalculation on resize ───────────────────
+function rescaleIframes() {
+  document.querySelectorAll('.card-preview').forEach(preview => {
+    const width = preview.clientWidth;
+    const scale = width / 1920;
+    const iframe = preview.querySelector('iframe');
+    if (iframe) {
+      iframe.style.transform = `scale(${scale})`;
+      // Height of the scaled iframe container
+      preview.style.height = (1080 * scale) + 'px';
+    }
+  });
+}
+
+window.addEventListener('resize', rescaleIframes);
+
+// ── Keyboard: left/right for pagination ────────────────────
+document.addEventListener('keydown', function(e) {
+  // Only if not focused in search input
+  if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+
+  const filtered = filterTemplates();
+  const totalPages = Math.ceil(filtered.length / CARDS_PER_PAGE);
+
+  if (e.key === 'ArrowRight' && currentPage < totalPages) {
+    currentPage++; renderAll(); gridEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  if (e.key === 'ArrowLeft' && currentPage > 1) {
+    currentPage--; renderAll(); gridEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+});
+
+// ── "View all" escape hatch ────────────────────────────────
+document.getElementById('pf-clear').addEventListener('click', function() {
+  activeMoods.clear();
+  filterFormality = '';
+  filterDensity = '';
+  filterScheme = '';
+  searchQuery = '';
+  document.getElementById('search').value = '';
+  document.getElementById('filter-formality').value = '';
+  document.getElementById('filter-density').value = '';
+  document.getElementById('filter-scheme').value = '';
+  currentPage = 1;
+  window.history.replaceState({}, '', window.location.pathname);
+  renderMoodChips();
+  renderAll();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+// ── Init ───────────────────────────────────────────────────
+// Re-render mood chips after URL param parsing (to show active states)
+renderMoodChips();
+
+async function initFromServer() {
+  try {
+    const resp = await fetch('/api/selection');
+    const data = await resp.json();
+    if (data.slug && TEMPLATES.find(t => t.slug === data.slug)) {
+      selectedSlug = data.slug;
+      const t = TEMPLATES.find(x => x.slug === data.slug);
+      document.getElementById('sel-name').textContent = t.name;
+      document.getElementById('sel-tagline').textContent = t.tagline;
+      selectionBar.classList.add('visible');
+    }
+  } catch (e) {
+    // Server may not be running — that's fine, proceed without restored state
+  }
+  renderAll();
+}
+
+initFromServer();
+
+// Initial iframe scale after a short delay (wait for layout)
+setTimeout(rescaleIframes, 300);
+// Re-scale after iframes load
+window.addEventListener('load', () => setTimeout(rescaleIframes, 800));
+</script>
+
+</body>
+</html>

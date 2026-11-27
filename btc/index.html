@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BTC 实时价格</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #0d1117 0%, #161b22 50%, #0d1117 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #e6edf3;
+            padding: 30px 20px;
+        }
+
+        .container { text-align: center; max-width: 900px; width: 100%; }
+
+        .btc-icon { width: 80px; height: 80px; margin-bottom: 16px; animation: pulse 2s ease-in-out infinite; }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+
+        h1 { font-size: 2rem; margin-bottom: 8px; background: linear-gradient(90deg, #f7931a, #ffcc00); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .subtitle { color: #8b949e; font-size: 0.9rem; margin-bottom: 24px; }
+
+        .top-section { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+        @media (max-width: 600px) { .top-section { grid-template-columns: 1fr; } }
+
+        .price-card {
+            background: rgba(22, 27, 34, 0.8); border: 1px solid rgba(48, 54, 61, 0.8); border-radius: 16px;
+            padding: 28px 20px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4); backdrop-filter: blur(10px);
+        }
+        .price-label { font-size: 0.85rem; color: #8b949e; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 8px; }
+        .price-value { font-size: 2.8rem; font-weight: 700; color: #3fb950; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+        .price-value.down { color: #f85149; }
+        .price-change { font-size: 1rem; font-weight: 600; }
+        .price-change.up { color: #3fb950; }
+        .price-change.down { color: #f85149; }
+
+        .chart-card {
+            background: rgba(22, 27, 34, 0.8); border: 1px solid rgba(48, 54, 61, 0.8); border-radius: 16px;
+            padding: 20px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4); backdrop-filter: blur(10px); margin-bottom: 16px;
+        }
+        .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .chart-title { font-size: 1rem; color: #c9d1d9; font-weight: 600; }
+        .chart-live { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: #3fb950; }
+        .live-dot { width: 8px; height: 8px; background: #3fb950; border-radius: 50%; animation: blink 1.5s ease-in-out infinite; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+        .chart-container { position: relative; height: 320px; width: 100%; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 16px; }
+        @media (max-width: 600px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+        .stat-item { background: rgba(13, 17, 23, 0.6); border-radius: 12px; padding: 16px; border: 1px solid rgba(48, 54, 61, 0.5); }
+        .stat-label { font-size: 0.75rem; color: #8b949e; margin-bottom: 6px; }
+        .stat-value { font-size: 1.1rem; font-weight: 600; color: #e6edf3; font-variant-numeric: tabular-nums; }
+
+        .update-time { color: #6e7681; font-size: 0.8rem; margin-top: 16px; }
+        .loading { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.1); border-top-color: #f7931a; border-radius: 50%; animation: spin 1s linear infinite; margin-left: 8px; vertical-align: middle; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .error { color: #f85149; font-size: 0.9rem; margin-top: 8px; }
+
+        footer { margin-top: 24px; color: #484f58; font-size: 0.75rem; }
+        footer a { color: #8b949e; text-decoration: none; }
+        footer a:hover { color: #f7931a; }
+
+        .countdown-bar { width: 100%; height: 3px; background: rgba(48, 54, 61, 0.5); border-radius: 2px; margin-top: 8px; overflow: hidden; }
+        .countdown-fill { height: 100%; background: linear-gradient(90deg, #f7931a, #ffcc00); border-radius: 2px; transition: width 0.1s linear; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <svg class="btc-icon" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="32" cy="32" r="30" fill="#f7931a"/>
+            <path d="M43.5 28.5c0.5-3.5-2-5.5-5.5-6.5l1-4-2.5-0.5-1 3.5c-0.5-0.5-1.5-0.5-2-0.5l1-4-2.5-0.5-1 4c-0.5 0-1 0-1.5-0.5l0 0-3.5-1-0.5 2.5s1.5 0.5 1.5 0.5c1 0 1 1 1 1.5l-1 4.5c0 0 0.5 0 1 0l-1 5c0 0.5-0.5 1-1.5 1 0 0-1.5-0.5-1.5-0.5l-1 2.5 3.5 1c0.5 0 1.5 0 2 0.5l-1 4 2.5 0.5 1-4c0.5 0 1.5 0.5 2 0.5l-1 4 2.5 0.5 1-4c4 1 7-0.5 8-4 1-3-0.5-5-3-6 2-0.5 3.5-2 3.5-4.5zm-5 8c-0.5 2.5-4.5 1.5-6 1l1.5-5c1.5 0.5 5.5 1 4.5 4zm0.5-8.5c-0.5 2-3.5 1-5 0.5l1-4.5c1.5 0.5 4.5 1 4 4z" fill="white"/>
+        </svg>
+
+        <h1>Bitcoin 实时价格</h1>
+        <p class="subtitle">Bitcoin Price in Real-Time</p>
+
+        <div class="top-section">
+            <div class="price-card">
+                <div class="price-label">当前价格 (USD)</div>
+                <div class="price-value" id="btcPrice">--</div>
+                <div class="price-change" id="priceChange">--</div>
+                <div class="countdown-bar">
+                    <div class="countdown-fill" id="countdownFill" style="width: 100%"></div>
+                </div>
+            </div>
+            <div class="price-card">
+                <div class="price-label">走势图统计</div>
+                <div style="margin-top: 12px; text-align: left; padding: 0 10px;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                        <span style="color: #8b949e; font-size: 0.85rem;">区间最高</span>
+                        <span id="rangeHigh" style="color: #3fb950; font-weight: 600; font-variant-numeric: tabular-nums;">--</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                        <span style="color: #8b949e; font-size: 0.85rem;">区间最低</span>
+                        <span id="rangeLow" style="color: #f85149; font-weight: 600; font-variant-numeric: tabular-nums;">--</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span style="color: #8b949e; font-size: 0.85rem;">数据点</span>
+                        <span id="dataPoints" style="color: #e6edf3; font-weight: 600;">--</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <div class="chart-header">
+                <span class="chart-title">BTC/USD 价格走势</span>
+                <span class="chart-live">
+                    <span class="live-dot"></span>
+                    实时
+                </span>
+            </div>
+            <div class="chart-container">
+                <canvas id="priceChart"></canvas>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-item">
+                <div class="stat-label">24h 最高价</div>
+                <div class="stat-value" id="high24h">--</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">24h 最低价</div>
+                <div class="stat-value" id="low24h">--</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">24h 交易量</div>
+                <div class="stat-value" id="volume24h">--</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">24h 成交笔数</div>
+                <div class="stat-value" id="tradeCount">--</div>
+            </div>
+        </div>
+
+        <div class="update-time" id="updateTime">正在连接 Binance...</div>
+        <div class="error" id="errorMsg"></div>
+    </div>
+
+    <footer>
+        数据来源 <a href="https://www.binance.com" target="_blank">Binance</a> | 每 3 秒自动刷新 | 保留最近 10 小时
+    </footer>
+
+    <script>
+        const BINANCE_API = 'https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT';
+        const UPDATE_INTERVAL = 3000; // 3秒刷新
+        const MAX_DATA_POINTS = 12000; // 保留12000个点 = 10小时
+
+        let previousPrice = null;
+        let priceHistory = [];
+        let timeLabels = [];
+        let chart = null;
+        let countdownValue = UPDATE_INTERVAL;
+
+        function formatPrice(price) {
+            return new Intl.NumberFormat('en-US', {
+                style: 'currency', currency: 'USD',
+                minimumFractionDigits: 2, maximumFractionDigits: 2
+            }).format(parseFloat(price));
+        }
+
+        function formatVolume(volume) {
+            const v = parseFloat(volume);
+            if (v >= 1e9) return '$' + (v / 1e9).toFixed(2) + 'B';
+            if (v >= 1e6) return '$' + (v / 1e6).toFixed(2) + 'M';
+            return '$' + v.toFixed(2);
+        }
+
+        function formatCount(count) {
+            const c = parseInt(count);
+            if (c >= 1e6) return (c / 1e6).toFixed(2) + 'M';
+            if (c >= 1e3) return (c / 1e3).toFixed(1) + 'K';
+            return c.toString();
+        }
+
+        function initChart() {
+            const ctx = document.getElementById('priceChart').getContext('2d');
+            const gradient = ctx.createLinearGradient(0, 0, 0, 320);
+            gradient.addColorStop(0, 'rgba(247, 147, 26, 0.3)');
+            gradient.addColorStop(1, 'rgba(247, 147, 26, 0.0)');
+
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: timeLabels,
+                    datasets: [{
+                        label: 'BTC/USD', data: priceHistory,
+                        borderColor: '#f7931a', backgroundColor: gradient,
+                        borderWidth: 1.5, fill: true, tension: 0.1,
+                        pointRadius: 0, pointBackgroundColor: '#f7931a',
+                        pointBorderColor: '#fff', pointBorderWidth: 0, pointHoverRadius: 4,
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    animation: { duration: 300 },
+                    interaction: { intersect: false, mode: 'index' },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: 'rgba(22, 27, 34, 0.95)',
+                            titleColor: '#8b949e', bodyColor: '#e6edf3',
+                            borderColor: 'rgba(48, 54, 61, 0.8)', borderWidth: 1, padding: 12,
+                            callbacks: {
+                                label: function(context) {
+                                    return '价格: ' + formatPrice(context.parsed.y);
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            display: true,
+                            grid: { color: 'rgba(48, 54, 61, 0.3)', drawBorder: false },
+                            ticks: { color: '#6e7681', font: { size: 11 }, maxTicksLimit: 8 }
+                        },
+                        y: {
+                            display: true, position: 'right',
+                            grid: { color: 'rgba(48, 54, 61, 0.3)', drawBorder: false },
+                            ticks: {
+                                color: '#6e7681', font: { size: 11 },
+                                callback: function(value) { return '$' + value.toLocaleString(); }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateRangeStats() {
+            if (priceHistory.length === 0) return;
+            const min = Math.min(...priceHistory);
+            const max = Math.max(...priceHistory);
+            document.getElementById('rangeHigh').textContent = formatPrice(max);
+            document.getElementById('rangeLow').textContent = formatPrice(min);
+            document.getElementById('dataPoints').textContent = priceHistory.length;
+        }
+
+        async function fetchPrice() {
+            const priceEl = document.getElementById('btcPrice');
+            const changeEl = document.getElementById('priceChange');
+            const errorEl = document.getElementById('errorMsg');
+            const timeEl = document.getElementById('updateTime');
+
+            try {
+                const response = await fetch(BINANCE_API);
+                if (!response.ok) throw new Error('API 请求失败: ' + response.status);
+
+                const btc = await response.json();
+
+                const currentPrice = parseFloat(btc.lastPrice);
+                const now = new Date();
+                const timeStr = now.toLocaleTimeString('zh-CN', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+                // 更新价格显示
+                priceEl.textContent = formatPrice(currentPrice);
+
+                if (previousPrice !== null) {
+                    if (currentPrice > previousPrice) {
+                        priceEl.classList.remove('down');
+                    } else if (currentPrice < previousPrice) {
+                        priceEl.classList.add('down');
+                    }
+                }
+                previousPrice = currentPrice;
+
+                // 24h 涨跌幅
+                const changePercent = parseFloat(btc.priceChangePercent);
+                const changeSymbol = changePercent >= 0 ? '+' : '';
+                changeEl.textContent = `${changeSymbol}${changePercent.toFixed(2)}% (24h)`;
+                changeEl.className = 'price-change ' + (changePercent >= 0 ? 'up' : 'down');
+
+                // 更新图表数据
+                priceHistory.push(currentPrice);
+                timeLabels.push(timeStr);
+
+                if (priceHistory.length > MAX_DATA_POINTS) {
+                    priceHistory.shift();
+                    timeLabels.shift();
+                }
+
+                if (chart) {
+                    chart.data.labels = timeLabels;
+                    chart.data.datasets[0].data = priceHistory;
+                    chart.update('none');
+                }
+
+                updateRangeStats();
+
+                // 统计信息
+                document.getElementById('high24h').textContent = formatPrice(btc.highPrice);
+                document.getElementById('low24h').textContent = formatPrice(btc.lowPrice);
+                document.getElementById('volume24h').textContent = formatVolume(btc.quoteVolume);
+                document.getElementById('tradeCount').textContent = formatCount(btc.count);
+
+                timeEl.innerHTML = `最后更新: ${timeStr}`;
+                errorEl.textContent = '';
+
+                // 重置倒计时
+                countdownValue = UPDATE_INTERVAL;
+
+            } catch (err) {
+                console.error('获取价格失败:', err);
+                errorEl.textContent = '获取数据失败: ' + err.message;
+                timeEl.innerHTML = '<span class="loading"></span> 正在重试...';
+            }
+        }
+
+        function startCountdown() {
+            const fill = document.getElementById('countdownFill');
+            const interval = 100;
+            setInterval(() => {
+                countdownValue -= interval;
+                if (countdownValue <= 0) countdownValue = UPDATE_INTERVAL;
+                fill.style.width = (countdownValue / UPDATE_INTERVAL) * 100 + '%';
+            }, interval);
+        }
+
+        // 初始化
+        initChart();
+        fetchPrice();
+        startCountdown();
+        setInterval(fetchPrice, UPDATE_INTERVAL);
+    </script>
+</body>
+</html>

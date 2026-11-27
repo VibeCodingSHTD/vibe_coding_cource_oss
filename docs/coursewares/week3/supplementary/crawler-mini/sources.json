@@ -1,0 +1,77 @@
+{
+  "sources": [
+    {
+      "name": "小红书 AI 话题",
+      "type": "xiaohongshu",
+      "base_url": "https://www.xiaohongshu.com",
+      "api_endpoint": "https://edith.xiaohongshu.com/api/sns/web/v1/feed",
+      "topics": ["人工智能", "AI工具", "AIGC", "大模型", "机器学习"],
+      "max_items": 20,
+      "request_interval_sec": 2,
+      "enabled": true
+    },
+    {
+      "name": "MIT Technology Review - AI",
+      "type": "rss",
+      "feed_url": "https://www.technologyreview.com/feed/",
+      "domain": "technologyreview.com",
+      "category_filter": ["artificial-intelligence", "ai"],
+      "max_items": 15,
+      "enabled": true
+    },
+    {
+      "name": "ArXiv - cs.AI",
+      "type": "rss",
+      "feed_url": "https://rss.arxiv.org/rss/cs.AI",
+      "domain": "arxiv.org",
+      "max_items": 20,
+      "enabled": true
+    },
+    {
+      "name": "ArXiv - cs.CL",
+      "type": "rss",
+      "feed_url": "https://rss.arxiv.org/rss/cs.CL",
+      "domain": "arxiv.org",
+      "max_items": 10,
+      "enabled": true
+    },
+    {
+      "name": "Hugging Face Blog",
+      "type": "rss",
+      "feed_url": "https://huggingface.co/blog/feed.xml",
+      "domain": "huggingface.co",
+      "max_items": 10,
+      "enabled": true
+    },
+    {
+      "name": "OpenAI Blog",
+      "type": "rss",
+      "feed_url": "https://openai.com/blog/rss.xml",
+      "domain": "openai.com",
+      "max_items": 10,
+      "enabled": true
+    },
+    {
+      "name": "Google AI Blog",
+      "type": "rss",
+      "feed_url": "https://blog.research.google/feeds/posts/default",
+      "domain": "blog.research.google",
+      "max_items": 10,
+      "enabled": true
+    }
+  ],
+  "global": {
+    "request_timeout_sec": 30,
+    "cache_dir": "./cache",
+    "cache_ttl_hours": 24,
+    "user_agent": "AI-Industry-Crawler/1.0 (educational-purpose; contact@example.com)"
+  },
+  "domain_whitelist": [
+    "xiaohongshu.com",
+    "technologyreview.com",
+    "arxiv.org",
+    "huggingface.co",
+    "openai.com",
+    "blog.research.google"
+  ]
+}

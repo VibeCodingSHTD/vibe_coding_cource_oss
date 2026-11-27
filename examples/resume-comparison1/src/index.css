@@ -1,0 +1,102 @@
+/* Tailwind 基础层 */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* 全局样式 */
+@layer base {
+  * {
+    @apply box-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 80px; /* 为固定导航栏留出空间 */
+  }
+
+  body {
+    @apply bg-dark text-text-primary min-h-screen;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+
+  /* 自定义滚动条 */
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-dark;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-dark-border rounded-full;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-primary;
+  }
+}
+
+/* 组件层 - 可复用的组件样式 */
+@layer components {
+  /* 按钮基础样式 */
+  .btn-primary {
+    @apply px-6 py-3 bg-primary text-white rounded-lg font-medium
+           transition-all duration-300 ease-out
+           hover:bg-primary-light hover:-translate-y-0.5
+           active:translate-y-0 hover:shadow-lg hover:shadow-primary/25;
+  }
+
+  .btn-outline {
+    @apply px-6 py-3 border border-primary text-primary rounded-lg font-medium
+           transition-all duration-300 ease-out
+           hover:bg-primary hover:text-white hover:-translate-y-0.5
+           active:translate-y-0;
+  }
+
+  /* 卡片样式 */
+  .card {
+    @apply bg-dark-card border border-dark-border rounded-xl p-6
+           transition-all duration-300 ease-out
+           hover:-translate-y-1 hover:border-primary/50 hover:shadow-xl hover:shadow-primary/10;
+  }
+
+  /* 输入框样式 */
+  .input-field {
+    @apply w-full px-4 py-3 bg-dark-lighter border border-dark-border rounded-lg
+           text-text-primary placeholder:text-text-muted
+           focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50
+           transition-all duration-200;
+  }
+
+  /* 技术标签样式 */
+  .tech-tag {
+    @apply px-3 py-1 text-sm bg-primary/10 text-primary border border-primary/20 rounded-full
+           transition-all duration-200 hover:bg-primary/20;
+  }
+
+  /* 社交链接样式 */
+  .social-link {
+    @apply p-3 bg-dark-card border border-dark-border rounded-lg
+           transition-all duration-300 ease-out
+           hover:border-primary hover:text-primary hover:-translate-y-1;
+  }
+}
+
+/* 工具层 */
+@layer utilities {
+  /* 渐变文字 */
+  .text-gradient {
+    @apply bg-gradient-to-r from-primary to-primary-light bg-clip-text text-transparent;
+  }
+
+  /* 玻璃态效果 */
+  .glass {
+    @apply bg-dark-card/80 backdrop-blur-md;
+  }
+
+  /* 发光效果 */
+  .glow {
+    box-shadow: 0 0 40px rgba(0, 112, 243, 0.15);
+  }
+}

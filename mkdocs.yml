@@ -1,0 +1,66 @@
+site_name: AI Agent 实战教程
+site_description: 用 AI Coding Agent 快速落地自动化工作流的实战课程
+docs_dir: docs/coursewares
+site_dir: site
+
+theme:
+  name: material
+  language: zh
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-7
+        name: 切换到深色模式
+    - scheme: slate
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-4
+        name: 切换到浅色模式
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - search.highlight
+    - content.code.copy
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences
+  - attr_list
+  - md_in_html
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - tables
+  - toc:
+      permalink: true
+
+watch:
+  - docs/coursewares
+
+extra_javascript:
+  - assets/javascripts/trailing-slash.js
+  - assets/javascripts/list-anim.js
+
+nav:
+  - 课程介绍: index.md
+  - 第 0 周 · 环境搭建:
+      - 安装总览: week0/setup.md
+      - Oh My Pi 安装指引（主推）: week0/setup-omp.md
+      - Claude Code macOS / Linux 安装指引（备选）: week0/setup-unix.md
+      - Claude Code Windows WSL 安装指引（备选）: week0/setup-wsl.md
+      - Agent 入门经济建议: week0/agent-token-budget.md
+  - 第 1 周 · 导论:
+      - 课程内容: week1/course.md
+      - 作业一 · 计价 Skill: week1/assignment1.md
+  - 第 2 周 · Vibe Coding 基本功:
+      - 课程内容: week2/course.md
+      - 作业二 · LLM Wiki: week2/assignment2.md
+  - 第 3 周 · Loop Engineering:
+      - 课程内容: week3/course.md
+      - 作业三 · Hooks 与 Skill: week3/assignment3.md
+  - 在知识工作里运用Agent:
+      - 课程内容: agent-knowledge-work/course.md

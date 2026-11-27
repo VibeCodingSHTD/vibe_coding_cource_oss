@@ -1,0 +1,160 @@
+name: Deploy to Sealos
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: sealos-production
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+  HARBOR_REGISTRY: ${{ vars.HARBOR_REGISTRY }}
+  HARBOR_IMAGE_PATH: ${{ vars.HARBOR_IMAGE_PATH }}
+  NAMESPACE: ${{ vars.SEALOS_NAMESPACE }}
+  DEPLOYMENT_NAME: ${{ vars.SEALOS_DEPLOYMENT_NAME }}
+  CONTAINER_NAME: ${{ vars.SEALOS_CONTAINER_NAME }}
+
+jobs:
+  deploy:
+    name: Build and deploy
+    # Disabled by default in forks; set repository variable ENABLE_SEALOS_DEPLOY=true to enable.
+    if: vars.ENABLE_SEALOS_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Derive lowercase GHCR image path
+        run: echo "IMAGE_PATH=${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_PATH }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: false
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+
+      - name: Log in to Harbor
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.HARBOR_REGISTRY }}
+          username: ${{ secrets.SEALOS_REGISTRY_USERNAME }}
+          password: ${{ secrets.SEALOS_REGISTRY_PASSWORD }}
+
+      - name: Install crane
+        env:
+          CRANE_VERSION: v0.22.1
+          CRANE_ARCHIVE_SHA256: 0ab7a1d6932a213aed964ce97666c3077fe691c8606413674a8b3e0b9ec4cda0
+        run: |
+          set -euo pipefail
+
+          archive="$RUNNER_TEMP/go-containerregistry_Linux_x86_64.tar.gz"
+          curl -fsSL -o "$archive" \
+            "https://github.com/google/go-containerregistry/releases/download/${CRANE_VERSION}/go-containerregistry_Linux_x86_64.tar.gz"
+          printf '%s  %s\n' "$CRANE_ARCHIVE_SHA256" "$archive" | sha256sum --check -
+
+          mkdir -p "$RUNNER_TEMP/crane"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/crane" crane
+          echo "$RUNNER_TEMP/crane" >> "$GITHUB_PATH"
+
+      - name: Copy image to Harbor
+        env:
+          SOURCE_IMAGE: ${{ env.REGISTRY }}/${{ env.IMAGE_PATH }}:${{ github.sha }}
+          HARBOR_IMAGE: ${{ env.HARBOR_REGISTRY }}/${{ env.HARBOR_IMAGE_PATH }}:${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          echo "Copying ${SOURCE_IMAGE} to ${HARBOR_IMAGE}"
+          crane copy --jobs=1 "$SOURCE_IMAGE" "$HARBOR_IMAGE"
+
+      - name: Install kubectl
+        uses: azure/setup-kubectl@v4
+        with:
+          version: v1.32.3
+
+      - name: Deploy to Sealos
+        env:
+          KUBECONFIG_DATA: ${{ secrets.SEALOS_KUBECONFIG }}
+          IMAGE: ${{ env.HARBOR_REGISTRY }}/${{ env.HARBOR_IMAGE_PATH }}:${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${KUBECONFIG_DATA:-}" ]; then
+            echo "::error::Missing repository secret SEALOS_KUBECONFIG"
+            exit 1
+          fi
+
+          KUBECONFIG_FILE="$RUNNER_TEMP/sealos-kubeconfig"
+          umask 077
+          printf '%s' "$KUBECONFIG_DATA" > "$KUBECONFIG_FILE"
+          export KUBECONFIG="$KUBECONFIG_FILE"
+          trap 'rm -f "$KUBECONFIG_FILE"' EXIT
+
+          kubectl -n "$NAMESPACE" get deployment "$DEPLOYMENT_NAME" -o name >/dev/null || {
+            echo "::error::Deployment $NAMESPACE/$DEPLOYMENT_NAME does not exist"
+            exit 1
+          }
+
+          kubectl -n "$NAMESPACE" set image "deployment/$DEPLOYMENT_NAME" "$CONTAINER_NAME=$IMAGE"
+          kubectl -n "$NAMESPACE" rollout status "deployment/$DEPLOYMENT_NAME" --timeout=300s
+
+      - name: Verify public deployment
+        env:
+          APP_URL: ${{ vars.SEALOS_APP_URL }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${APP_URL:-}" ]; then
+            echo "::error::Missing repository variable SEALOS_APP_URL"
+            exit 1
+          fi
+
+          BASE_URL="${APP_URL%/}"
+          BODY="$RUNNER_TEMP/verify-body"
+
+          check_page() {
+            curl -fsS --max-time 10 "${BASE_URL}$1" -o "$BODY" && grep -qF "$2" "$BODY"
+          }
+
+          for attempt in $(seq 1 24); do
+            if check_page "/" "AI Agent 实战教程" \
+              && check_page "/week1/course/" "AI Agent实战导论" \
+              && check_page "/llms.txt" "AI Agent 实战教程"; then
+              echo "Verified home, chapter, and llms.txt at ${BASE_URL}"
+              exit 0
+            fi
+            echo "Verification attempt ${attempt}/24 failed; retrying in 5s..."
+            sleep 5
+          done
+
+          echo "::error::Public verification failed for ${BASE_URL}"
+          exit 1
